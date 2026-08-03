@@ -13,10 +13,12 @@ use chacha20poly1305::ChaCha20Poly1305;
 use common::auth::{
     ACCOUNT_FLAG_ENCRYPT_ALGO_AES256, ACCOUNT_FLAG_ENCRYPT_ALGO_AES256_GCM,
     ACCOUNT_FLAG_ENCRYPT_ALGO_CHACHA20_POLY1305, ACCOUNT_FLAG_ENCRYPT_APPEND,
-    ACCOUNT_FLAG_ENCRYPT_METHOD_PGP, ACCOUNT_FLAG_ENCRYPT_TRAIN_SPAM_FILTER, EncryptionKeys,
+    ACCOUNT_FLAG_ENCRYPT_METHOD_PGP, ACCOUNT_FLAG_ENCRYPT_METHOD_SMIME,
+    ACCOUNT_FLAG_ENCRYPT_METHOD_ML_DSA, ACCOUNT_FLAG_ENCRYPT_TRAIN_SPAM_FILTER, EncryptionKeys,
 };
 use mail_builder::{encoders::base64::base64_encode_mime, mime::make_boundary};
 use mail_parser::{Message, MimeHeaders, PartType};
+use ml_dsa::{MlDsa44, MlDsa65, MlDsa87, SigningKey, VerifyingKey, Signature};
 use openpgp::{
     parse::Parse,
     serialize::stream,
@@ -24,7 +26,8 @@ use openpgp::{
 };
 use rand::{RngCore, SeedableRng, rngs::StdRng};
 use rasn::Encoder;
-use rasn::types::{OctetString, Oid, SetOf};
+use rasn::types::{OctetString, Oid, SetOf, SequenceOf};
+use rasn_pkix::{Name, RdnSequence, RelativeDistinguishedName};
 use rasn_cms::{
     AlgorithmIdentifier, AuthEnvelopedData, CONTENT_DATA, CONTENT_ENVELOPED_DATA, EncryptedContent,
     EncryptedContentInfo, EncryptedKey, EnvelopedData, IssuerAndSerialNumber,
@@ -203,6 +206,147 @@ impl EncryptMessage for Message<'_> {
             outer_message.extend_from_slice(b"\r\n--");
             outer_message.extend_from_slice(boundary.as_bytes());
             outer_message.extend_from_slice(b"--\r\n");
+        } else if flags & ACCOUNT_FLAG_ENCRYPT_METHOD_ML_DSA != 0 {
+            // ML-DSA hybrid encryption: ML-KEM for key encapsulation + symmetric encryption
+            let cipher = flags.cipher();
+
+            // Generate random nonce
+            let mut rng = StdRng::from_entropy();
+            let mut nonce = vec![0u8; cipher.nonce_size()];
+            rng.fill_bytes(&mut nonce);
+
+            // Generate random key for symmetric encryption
+            let mut key = vec![0u8; cipher.key_size()];
+            rng.fill_bytes(&mut key);
+
+            // Encrypt contents
+            let (encrypted_contents, mac, key, nonce) = tokio::task::spawn_blocking(move || {
+                let (encrypted_contents, mac) = cipher.encrypt(&key, &nonce, &inner_message);
+                (encrypted_contents, mac, key, nonce)
+            })
+            .await
+            .map_err(|err| {
+                EncryptMessageError::Error(format!("Failed to encrypt message: {}", err))
+            })?;
+
+            // ML-KEM key encapsulation for each recipient
+            use mlkem::{MlKem768, PublicKey768};
+            let mut recipient_infos = SetOf::new();
+
+            for cert_bytes in keys.iter() {
+                // Parse ML-KEM public key from the certificate bytes
+                let cert_slice: &[u8] = cert_bytes.as_ref();
+                if cert_slice.len() != 1184 {
+                    return Err(EncryptMessageError::Error("Invalid ML-KEM public key size".into()));
+                }
+                let pk_array: [u8; 1184] = cert_slice.try_into()
+                    .map_err(|_| EncryptMessageError::Error("Invalid ML-KEM public key size".into()))?;
+                let mlkem_pk = PublicKey768::from_bytes(&pk_array);
+
+                // Perform encapsulation (MlKem768::encapsulate is a static method that returns a tuple, not a Result)
+                let (ciphertext, shared_secret) = MlKem768::encapsulate(&mlkem_pk, &mut rng);
+
+                // Encrypt the symmetric key with the shared secret using XOR
+                let shared_secret_bytes = shared_secret.as_bytes();
+                let mut encrypted_key = key.clone();
+                for (i, byte) in encrypted_key.iter_mut().enumerate() {
+                    if i < shared_secret_bytes.len() {
+                        *byte ^= shared_secret_bytes[i];
+                    }
+                }
+
+                // Create recipient info with ML-KEM algorithm identifier
+                // ML-KEM-768 OID: 2.16.840.1.101.3.4.3.17
+                let ml_kem_oid = Oid::const_new(&[2, 16, 840, 1, 101, 3, 4, 3, 17]);
+                // Use a dummy issuer since we don't have certificate info for ML-KEM keys
+                let dummy_issuer = Name::RdnSequence(RdnSequence::new());
+                recipient_infos.insert(RecipientInfo::KeyTransRecipientInfo(
+                    KeyTransRecipientInfo {
+                        version: 0.into(),
+                        rid: RecipientIdentifier::IssuerAndSerialNumber(IssuerAndSerialNumber {
+                            issuer: dummy_issuer,
+                            serial_number: rasn::types::Integer::from(0),
+                        }),
+                        key_encryption_algorithm: AlgorithmIdentifier {
+                            algorithm: ml_kem_oid.into(),
+                            parameters: Some(encode_null()?.into()),
+                        },
+                        encrypted_key: EncryptedKey::from(encrypted_key),
+                    },
+                ));
+            }
+
+            let encrypted_content_info = EncryptedContentInfo {
+                content_type: CONTENT_DATA.into(),
+                content_encryption_algorithm: cipher.content_encryption_algorithm(&nonce)?,
+                encrypted_content: Some(EncryptedContent::from(encrypted_contents)),
+            };
+
+            let (content_type, content) = if let Some(mac) = mac {
+                (
+                    CONTENT_AUTH_ENVELOPED_DATA,
+                    rasn::der::encode(&AuthEnvelopedData {
+                        version: 0.into(),
+                        originator_info: None,
+                        recipient_infos,
+                        auth_encrypted_content_info: encrypted_content_info,
+                        auth_attrs: None,
+                        mac: OctetString::from(mac),
+                        unauth_attrs: None,
+                    })
+                    .map_err(|err| {
+                        EncryptMessageError::Error(format!(
+                            "Failed to encode AuthEnvelopedData: {}",
+                            err
+                        ))
+                    })?,
+                )
+            } else {
+                (
+                    CONTENT_ENVELOPED_DATA,
+                    rasn::der::encode(&EnvelopedData {
+                        version: 0.into(),
+                        originator_info: None,
+                        recipient_infos,
+                        encrypted_content_info,
+                        unprotected_attrs: None,
+                    })
+                    .map_err(|err| {
+                        EncryptMessageError::Error(format!(
+                            "Failed to encode EnvelopedData: {}",
+                            err
+                        ))
+                    })?,
+                )
+            };
+
+            let pkcs7 = rasn::der::encode(&EncapsulatedContentInfo {
+                content_type: content_type.into(),
+                content: Some(content.into()),
+            })
+            .map_err(|err| {
+                EncryptMessageError::Error(format!("Failed to encode ContentInfo: {}", err))
+            })?;
+
+            // Generate message
+            outer_message.extend_from_slice(b"Content-Type: application/pkcs7-mime;\r\n");
+            outer_message.extend_from_slice(b"\tname=\"smime.p7m\";\r\n\tsmime-type=");
+            outer_message.extend_from_slice(if cipher.is_aead() {
+                b"authenticated-enveloped-data\r\n"
+            } else {
+                b"enveloped-data\r\n"
+            });
+            outer_message.extend_from_slice(
+                concat!(
+                    "Content-Disposition: attachment;\r\n",
+                    "\tfilename=\"smime.p7m\"\r\n",
+                    "Content-Transfer-Encoding: base64\r\n\r\n"
+                )
+                .as_bytes(),
+            );
+            base64_encode_mime(&pkcs7, &mut outer_message, false).map_err(|err| {
+                EncryptMessageError::Error(format!("Failed to base64 encode PKCS7: {}", err))
+            })?;
         } else {
             let cipher = flags.cipher();
 

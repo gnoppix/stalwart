@@ -85,6 +85,9 @@ rasn-pkix = "0.28"
 sequoia-openpgp = { version = "2.0", default-features = false, features = ["crypto-rust", "allow-experimental-crypto", "allow-variable-time-crypto"] }
 zxcvbn = "3.1.0"
 pkcs8 = { version = "0.10.2", features = ["alloc", "std"] }
+ml-dsa = "0.1"
+mlkem-rs = "0.12"
+pqcrypto-dilithium = "0.5"
 quick-xml = "0.41"
 
 [target.'cfg(unix)'.dependencies]

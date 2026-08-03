@@ -6,6 +6,8 @@
 
 use crate::auth::EncryptionKeys;
 use mail_parser::decoders::base64::base64_decode;
+use ml_dsa::{MlDsa44, MlDsa65, MlDsa87, VerifyingKey, KeyExport};
+use ml_dsa::pkcs8::spki;
 use registry::schema::structs::PublicKey;
 use sequoia_openpgp::{Cert, parse::Parse, policy::StandardPolicy, types::KeyFlags};
 use std::borrow::Cow;
@@ -16,6 +18,7 @@ const P: StandardPolicy<'static> = StandardPolicy::new();
 pub enum EncryptionMethod {
     PGP,
     SMIME,
+    ML_DSA,
 }
 
 pub struct EncryptionParams {
@@ -66,16 +69,22 @@ pub fn parse_public_key(pk: &PublicKey) -> Result<Option<EncryptionParams>, Cow<
         // Find type
         let tag = std::str::from_utf8(&buf).unwrap();
         if tag.contains("CERTIFICATE") {
-            if method.is_some_and(|m| m == EncryptionMethod::PGP) {
+            if method.is_some_and(|m| m == EncryptionMethod::PGP || m == EncryptionMethod::ML_DSA) {
                 return Err("Cannot mix OpenPGP and S/MIME certificates".into());
             } else {
                 method = Some(EncryptionMethod::SMIME);
             }
         } else if tag.contains("PGP") {
-            if method.is_some_and(|m| m == EncryptionMethod::SMIME) {
+            if method.is_some_and(|m| m == EncryptionMethod::SMIME || m == EncryptionMethod::ML_DSA) {
                 return Err("Cannot mix OpenPGP and S/MIME certificates".into());
             } else {
                 method = Some(EncryptionMethod::PGP);
+            }
+        } else if tag.contains("PUBLIC KEY") || tag.contains("ML-DSA") {
+            if method.is_some_and(|m| m == EncryptionMethod::SMIME || m == EncryptionMethod::PGP) {
+                return Err("Cannot mix ML-DSA and S/MIME/OpenPGP certificates".into());
+            } else {
+                method = Some(EncryptionMethod::ML_DSA);
             }
         } else {
             // Ignore block
@@ -140,6 +149,27 @@ pub fn parse_public_key(pk: &PublicKey) -> Result<Option<EncryptionParams>, Cow<
                     return Err(format!("Failed to decode X509 certificate: {err}").into());
                 }
                 certs.push(cert);
+            }
+            EncryptionMethod::ML_DSA => {
+                // Try to decode as ML-DSA public key (ML_DSA_44, ML_DSA_65, or ML_DSA_87)
+                // The key should be in PKCS#8 SubjectPublicKeyInfo format
+                let spki = spki::SubjectPublicKeyInfo::try_from(cert.as_ref())
+                    .map_err(|e| format!("Failed to parse SPKI: {}", e))?;
+                if let Ok(vk44) = VerifyingKey::<MlDsa44>::try_from(spki.clone()) {
+                    let encoded = vk44.encode();
+                    let slice: &[u8] = encoded.as_ref();
+                    certs.push(slice.to_vec().into_boxed_slice());
+                } else if let Ok(vk65) = VerifyingKey::<MlDsa65>::try_from(spki.clone()) {
+                    let encoded = vk65.encode();
+                    let slice: &[u8] = encoded.as_ref();
+                    certs.push(slice.to_vec().into_boxed_slice());
+                } else if let Ok(vk87) = VerifyingKey::<MlDsa87>::try_from(spki) {
+                    let encoded = vk87.encode();
+                    let slice: &[u8] = encoded.as_ref();
+                    certs.push(slice.to_vec().into_boxed_slice());
+                } else {
+                    return Err("Failed to decode ML-DSA public key".into());
+                }
             }
         }
         buf.clear();

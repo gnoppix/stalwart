@@ -10,7 +10,8 @@ use crate::{
         ACCOUNT_FLAG_ENCRYPT_ALGO_AES128, ACCOUNT_FLAG_ENCRYPT_ALGO_AES256,
         ACCOUNT_FLAG_ENCRYPT_ALGO_AES256_GCM, ACCOUNT_FLAG_ENCRYPT_ALGO_CHACHA20_POLY1305,
         ACCOUNT_FLAG_ENCRYPT_APPEND, ACCOUNT_FLAG_ENCRYPT_METHOD_PGP,
-        ACCOUNT_FLAG_ENCRYPT_METHOD_SMIME, ACCOUNT_FLAG_ENCRYPT_TRAIN_SPAM_FILTER, ACCOUNT_IS_USER,
+        ACCOUNT_FLAG_ENCRYPT_METHOD_SMIME, ACCOUNT_FLAG_ENCRYPT_METHOD_ML_DSA,
+        ACCOUNT_FLAG_ENCRYPT_TRAIN_SPAM_FILTER, ACCOUNT_IS_USER,
         AccountCache, AccountInfo, AccountTenantIds, DOMAIN_FLAG_RELAY, DOMAIN_FLAG_SUB_ADDRESSING,
         DomainCache, EmailAddress, EmailAddressRef, EmailCache, MailingListCache, PermissionsGroup,
         RECOVERY_ADMIN_ID, RoleCache, TenantCache, permissions::BuildPermissions,
@@ -444,6 +445,9 @@ impl Server {
                                             }
                                             EncryptionMethod::SMIME => {
                                                 flags |= ACCOUNT_FLAG_ENCRYPT_METHOD_SMIME
+                                            }
+                                            EncryptionMethod::ML_DSA => {
+                                                flags |= ACCOUNT_FLAG_ENCRYPT_METHOD_ML_DSA
                                             }
                                         }
                                         params.certs
