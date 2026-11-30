@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 #[cfg(feature = "redis")]
@@ -14,8 +14,6 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
     time::{Duration, Instant},
 };
-#[cfg(all(feature = "enterprise", feature = "redis"))]
-use store::InMemoryStore;
 #[cfg(feature = "keep")]
 use store::backend::keep::swap::KeepSwapClient;
 #[cfg(feature = "redis")]
@@ -190,15 +188,6 @@ impl InMemorySwapStore {
             CacheSwapStore::Redis(store) => Ok(ChunkStore::Redis(store)),
             #[cfg(feature = "keep")]
             CacheSwapStore::Keep(client) => Ok(ChunkStore::Keep(client)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(all(feature = "enterprise", feature = "redis"))]
-            CacheSwapStore::Sharded(store) => match store.get_store(route) {
-                InMemoryStore::Redis(store) => Ok(ChunkStore::Redis(store)),
-                _ => Err(unsupported()),
-            },
-            // SPDX-SnippetEnd
             #[allow(unreachable_patterns)]
             _ => Err(unsupported()),
         }
@@ -392,7 +381,7 @@ impl ChunkKeys {
 fn unsupported() -> trc::Error {
     trc::EventType::Cache(trc::CacheEvent::SwapError)
         .into_err()
-        .details("The cache swap tier requires a Stalwart Keep or Redis in-memory store")
+        .details("The cache swap tier requires a Keep or Redis in-memory store")
 }
 
 #[cfg(all(test, stalwart_tests))]

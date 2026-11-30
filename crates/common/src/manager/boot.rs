@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{backup::BackupParams, console::store_console};
@@ -42,11 +42,11 @@ pub struct IpcReceivers {
 }
 
 const HELP: &str = concat!(
-    "Stalwart Server v",
+    "Gnoppix Mail v",
     env!("CARGO_PKG_VERSION"),
     r#"
 
-Usage: stalwart [OPTIONS]
+Usage: gnoppix-mail [OPTIONS]
 
 Options:
   -c, --config <PATH>              Start server with the specified configuration file
@@ -160,14 +160,7 @@ impl BootManager {
 
                 // Enable telemetry
 
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                telemetry.enable(core.is_enterprise_edition());
-                // SPDX-SnippetEnd
 
-                #[cfg(not(feature = "enterprise"))]
                 telemetry.enable(false);
 
                 if bootstrap.registry.is_bootstrap_mode() {

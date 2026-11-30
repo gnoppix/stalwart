@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::registry::{
@@ -217,7 +217,7 @@ pub(crate) async fn bootstrap_set(
                         .with_property(Property::DataStore)
                         .with_description(concat!(
                             "The selected data store was created by an older version ",
-                            "or a different edition of Stalwart and cannot be used."
+                            "or a different edition of Gnoppix Mail and cannot be used."
                         )),
                 );
                 break;
@@ -720,9 +720,9 @@ fn map_dns_server(dns_server: &DnsServerBootstrap) -> Option<registry::schema::s
 // FreeBSD keeps variable application data under /var/db (hier(7))
 // rather than FHS /var/lib.
 const DEFAULT_DATA_PATH: &str = if cfg!(target_os = "freebsd") {
-    "/var/db/stalwart/"
+    "/var/db/gnoppix-mail/"
 } else {
-    "/var/lib/stalwart/"
+    "/var/lib/gnoppix-mail/"
 };
 
 fn build_default_bootstrap(server: &Server) -> Bootstrap {
@@ -741,8 +741,8 @@ fn build_default_bootstrap(server: &Server) -> Bootstrap {
         in_memory_store: InMemoryStore::Default,
         directory: DirectoryBootstrap::Internal,
         tracer: Tracer::Log(TracerLog {
-            path: "/var/log/stalwart/".to_string(),
-            prefix: "stalwart.log".to_string(),
+            path: "/var/log/gnoppix-mail/".to_string(),
+            prefix: "gnoppix-mail.log".to_string(),
             ansi: true,
             enable: true,
             ..Default::default()

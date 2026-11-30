@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{
@@ -39,7 +39,7 @@ use trc::{AddContext, Key};
 use types::{blob_hash::BlobHash, id::Id, semver::Semver};
 use zip::{ZipArchive, result::ZipError};
 
-const APP_BLOB_PREFIX: &str = "STALWART_APP_";
+const APP_BLOB_PREFIX: &str = "GNOPPIX_MAIL_APP_";
 const MAX_APP_SIZE: usize = 100 * 1024 * 1024;
 const INDEX_PAGE: &str = "index.html";
 const BASE_HREF: &str = "<base href=\"/\"";
@@ -731,7 +731,7 @@ fn verify_manifest<R: Read + Seek>(archive: &mut ZipArchive<R>, url: &str) -> tr
         let server_semver = Semver::current();
         if min_server_semver > server_semver {
             return Err(manifest_error().details(format_compact!(
-                "Incompatible application bundle: {} version {} requires Stalwart {min_server_semver} or later, running {server_semver}",
+                "Incompatible application bundle: {} version {} requires Gnoppix Mail {min_server_semver} or later, running {server_semver}",
                 manifest.id,
                 manifest.version
             )));

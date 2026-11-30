@@ -1,6 +1,6 @@
 #include <tunables/global>
 
-profile stalwart flags=(attach_disconnected) {
+profile gnoppix-mail flags=(attach_disconnected) {
   #include <abstractions/base>
   #include <abstractions/nameservice>
   #include <abstractions/openssl>
@@ -18,7 +18,7 @@ profile stalwart flags=(attach_disconnected) {
   owner /proc/*/net/ipv6_route r,
 
   # Full write access to /opt/stalwart
-  /opt/stalwart/** rwk,
+  /opt/gnoppix-mail/** rwk,
 
   # Allow creating directories under /tmp
   /tmp/ r,
@@ -51,9 +51,9 @@ profile stalwart flags=(attach_disconnected) {
   network inet6 dgram bind port 7911,
 
   # Basic system access
-  /usr/bin/stalwart rix,
-  /etc/stalwart/** r,
-  /var/log/stalwart/** w,
+  /usr/bin/gnoppix-mail rix,
+  /etc/gnoppix-mail/** r,
+  /var/log/gnoppix-mail/** w,
 
   # Additional permissions might be needed depending on specific requirements
 }

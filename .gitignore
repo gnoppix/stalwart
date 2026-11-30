@@ -7,3 +7,15 @@ run.sh
 !.gitattributes
 !.github
 !.cargo
+
+# SEL-licensed code removed from build; quarantined locally. NOT redistributable.
+.sel-quarantine/
+
+# SEL-licensed code removed from build; quarantined locally. NOT redistributable.
+.sel-quarantine/
+
+# scratch files
+prompt.txt
+
+# webui is a separate git repo (own upstream: stalwartlabs/webui)
+webui/

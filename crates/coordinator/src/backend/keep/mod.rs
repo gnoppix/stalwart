@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{Publisher, Subscription};
@@ -36,7 +36,7 @@ pub(crate) async fn keep_subscribe(
     let topic = topic(name).ok_or_else(|| {
         trc::StoreEvent::NotSupported
             .into_err()
-            .details("Stalwart Keep has no topic for this channel")
+            .details("Keep coordinator has no topic for this channel")
             .ctx(trc::Key::Key, name)
     })?;
     store

@@ -1,3 +1,5 @@
+> Fork note: inherited from upstream Stalwart. This fork (gnoppix-mail) is developed independently of stalwartlabs; upstream contribution rules and channels below are for reference only.
+
 # Contributing
 
 Thank you for your interest in contributing to Stalwart. We appreciate the support and enthusiasm of the open-source community. To keep the project maintainable and the review process sustainable, contributions are subject to the policies described below. Please read them in full before opening a pull request.

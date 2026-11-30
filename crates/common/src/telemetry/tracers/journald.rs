@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use compact_str::ToCompactString;
@@ -486,4 +486,3 @@ pub fn seal_fully(fd: RawFd) -> Result<()> {
         Ok(())
     }
 }
-// SPDX-SnippetEnd

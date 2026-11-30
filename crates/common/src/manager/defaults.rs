@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::auth::permissions::DefaultPermissions;
@@ -59,11 +59,11 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
         bp.registry
             .write(RegistryWrite::insert(
                 &Application {
-                    description: "Stalwart Web Interface".to_string(),
+                    description: "Gnoppix Mail Web Interface".to_string(),
                     enable: true,
                     #[cfg(not(feature = "dev_mode"))]
                     resource_url:
-                        "https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip"
+                        "https://media.gnoppix.org/webui3.zip"
                             .into(),
                     #[cfg(feature = "dev_mode")]
                     resource_url: "file://../webui/.ignore/webui.zip".into(),
@@ -381,16 +381,6 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
                 enabled_permissions: Map::new(permissions.group),
                 ..Default::default()
             },
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Role {
-                description: "Tenant Administrator".into(),
-                enabled_permissions: Map::new(permissions.tenant),
-                ..Default::default()
-            },
-            // SPDX-SnippetEnd
             Role {
                 description: "System Administrator".into(),
                 enabled_permissions: Map::new(permissions.superuser),
@@ -425,14 +415,6 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
                 .unwrap_or_default();
             authentication.default_user_role_ids = Map::new(vec![role_ids[0]]);
             authentication.default_group_role_ids = Map::new(vec![role_ids[1]]);
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            {
-                authentication.default_tenant_role_ids = Map::new(vec![role_ids[2], role_ids[0]]);
-            }
-            // SPDX-SnippetEnd
             authentication.default_admin_role_ids =
                 Map::new(vec![role_ids[num_roles - 1], role_ids[0]]);
 
@@ -517,25 +499,6 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
             .await?;
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    #[cfg(not(stalwart_tests))]
-    if bp.registry.count_object(ObjectType::TracingStore).await? == 0 {
-        bp.registry
-            .write(RegistryWrite::insert(&TracingStore::Default.into()))
-            .await?;
-    }
-
-    #[cfg(feature = "enterprise")]
-    #[cfg(not(stalwart_tests))]
-    if bp.registry.count_object(ObjectType::MetricsStore).await? == 0 {
-        bp.registry
-            .write(RegistryWrite::insert(&MetricsStore::Default.into()))
-            .await?;
-    }
-    // SPDX-SnippetEnd
 
     if bp.registry.count_object(ObjectType::Tracer).await? == 0 {
         bp.registry
@@ -543,9 +506,9 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
                 &Tracer::Log(TracerLog {
                     enable: true,
                     ansi: false,
-                    prefix: "stalwart.log".into(),
+                    prefix: "gnoppix-mail.log".into(),
                     rotate: LogRotateFrequency::Daily,
-                    path: "/var/log/stalwart".into(),
+                    path: "/var/log/gnoppix-mail".into(),
                     ..Default::default()
                 })
                 .into(),
@@ -593,15 +556,6 @@ async fn update_role_permissions(bp: &mut Bootstrap) -> trc::Result<()> {
             authentication.default_group_role_ids.as_slice(),
             permissions.group.as_slice(),
         ),
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        (
-            authentication.default_tenant_role_ids.as_slice(),
-            permissions.tenant.as_slice(),
-        ),
-        // SPDX-SnippetEnd
         (
             authentication.default_admin_role_ids.as_slice(),
             permissions.superuser.as_slice(),

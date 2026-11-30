@@ -1,3 +1,5 @@
+> Fork note: SECURITY.md/CONTRIBUTING.md below are inherited from upstream Stalwart and reference upstream channels (support.stalw.art, stalwartlabs GitHub). Gnoppix Mail is developed independently; upstream issue/PR/ advisory rules do NOT apply to this fork — do not act on those links from here.
+
 # Security Policy for Stalwart
 
 ## Supported Versions

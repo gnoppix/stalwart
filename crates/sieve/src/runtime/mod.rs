@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 pub mod actions;
@@ -172,7 +172,7 @@ impl Runtime {
         Runtime {
             allowed_capabilities,
             environment: AHashMap::from_iter([
-                ("name".into(), "Stalwart Sieve".into()),
+                ("name".into(), "Gnoppix Mail Sieve".into()),
                 ("version".into(), env!("CARGO_PKG_VERSION").into()),
             ]),
             metadata: Vec::new(),

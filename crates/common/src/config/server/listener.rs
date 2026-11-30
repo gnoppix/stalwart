@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -37,24 +37,24 @@ use utils::{failed, snowflake::SnowflakeIdGenerator};
 const DEFAULT_RECOVERY_MODE_PORT: u16 = 8080;
 
 pub fn recovery_mode_addr() -> StdSocketAddr {
-    let ip = match std::env::var("STALWART_RECOVERY_MODE_BIND")
+    let ip = match std::env::var("GNOPPIX_MAIL_RECOVERY_MODE_BIND")
         .ok()
         .filter(|value| !value.trim().is_empty())
     {
         Some(ip) => ip.trim().parse().unwrap_or_else(|_| {
             failed(&format!(
-                "Invalid STALWART_RECOVERY_MODE_BIND value {ip:?}: expected an IP address."
+                "Invalid GNOPPIX_MAIL_RECOVERY_MODE_BIND value {ip:?}: expected an IP address."
             ))
         }),
         None => IpAddr::V6(Ipv6Addr::UNSPECIFIED),
     };
-    let port = match std::env::var("STALWART_RECOVERY_MODE_PORT")
+    let port = match std::env::var("GNOPPIX_MAIL_RECOVERY_MODE_PORT")
         .ok()
         .filter(|value| !value.trim().is_empty())
     {
         Some(port) => port.trim().parse().unwrap_or_else(|_| {
             failed(&format!(
-                "Invalid STALWART_RECOVERY_MODE_PORT value {port:?}: expected a port number."
+                "Invalid GNOPPIX_MAIL_RECOVERY_MODE_PORT value {port:?}: expected a port number."
             ))
         }),
         None => DEFAULT_RECOVERY_MODE_PORT,

@@ -1,12 +1,16 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use registry::schema::{enums::EwsVersion, structs::Exchange};
-use std::time::Duration;
+use registry::{
+    schema::{enums::EwsVersion, structs::Exchange},
+    types::ipmask::IpAddrOrMask,
+};
+use std::{net::IpAddr, str::FromStr, time::Duration};
 use store::registry::bootstrap::Bootstrap;
+use utils::failed;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExchangeEndpoint {
@@ -24,11 +28,37 @@ pub struct ExchangeConfig {
     pub max_devices: usize,
     pub max_heartbeat: Duration,
     pub max_object_size: usize,
+    /// Client networks allowed to reach Exchange protocol endpoints
+    /// (EWS, EAS, MAPI, OAB). Empty means no restriction (default behaviour).
+    pub allowed_networks: Vec<IpAddrOrMask>,
 }
 
 impl ExchangeConfig {
     pub async fn parse(bp: &mut Bootstrap) -> Self {
-        Self::from(bp.setting_infallible::<Exchange>().await)
+        let mut cfg = Self::from(bp.setting_infallible::<Exchange>().await);
+        // GNOPPIX_MAIL_EXCHANGE_ALLOWED_NETWORKS: comma-separated list of IP addresses
+        // or CIDR networks allowed to reach Exchange protocol endpoints. Unset or empty
+        // imposes no restriction. Autodiscover documents are not affected.
+        if let Some(value) = std::env::var("GNOPPIX_MAIL_EXCHANGE_ALLOWED_NETWORKS")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+        {
+            for entry in value.split(',').map(str::trim).filter(|e| !e.is_empty()) {
+                match IpAddrOrMask::from_str(entry) {
+                    Ok(mask) => cfg.allowed_networks.push(mask),
+                    Err(_) => failed(&format!(
+                        "Invalid GNOPPIX_MAIL_EXCHANGE_ALLOWED_NETWORKS entry {entry:?}: \
+                         expected a comma-separated list of IP addresses or CIDR networks."
+                    )),
+                }
+            }
+        }
+        cfg
+    }
+
+    pub fn network_allowed(&self, remote_ip: &IpAddr) -> bool {
+        self.allowed_networks.is_empty()
+            || self.allowed_networks.iter().any(|mask| mask.matches(remote_ip))
     }
 
     pub fn endpoint(&self, segment: &str) -> Option<ExchangeEndpoint> {
@@ -55,6 +85,7 @@ impl From<Exchange> for ExchangeConfig {
             max_devices: usize::try_from(exchange.max_devices).unwrap_or(usize::MAX),
             max_heartbeat: exchange.max_heartbeat.into_inner(),
             max_object_size: usize::try_from(exchange.max_object_size).unwrap_or(usize::MAX),
+            allowed_networks: Vec::new(),
         }
     }
 }
