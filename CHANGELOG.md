@@ -2,61 +2,169 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org/).
 
-## [1.2.1] - 2026-11-24
+## Gnoppix Mail fork
 
-### Upstream sync (Stalwart v1.2.1, 2026-11-25)
+This repository is the AGPL-3.0-only **gnoppix-mail** fork of Stalwart. Upstream
+code is merged under the AGPL option; SEL-licensed upstream files and snippets
+are removed from the build (quarantined out-of-tree, not redistributable).
+Sync 2026-11-30: merged upstream tag `v1.2.2` (commit `9944df8`) via a three-way
+git merge (merge base `v1.2.1`). Upstream dual-license metadata
+(`AGPL-3.0-only OR LicenseRef-SEL`) is not adopted: retained code stays
+`AGPL-3.0-only`. New upstream SEL-only files (mirrored blob store) were
+quarantined and enterprise feature gates were stripped in the post-merge pass.
 
-Merged upstream tag `v1.2.1` (commit `0b1342e`, 117 files) into the fork via the
-standard three-way pipeline (base = stripped v1.2.0). SPDX headers and license
-metadata were NOT taken from upstream: all retained code stays `AGPL-3.0-only`
-(two stale dual-license `license =` fields in `exchange-proto`/`fdb` Cargo.toml
-were corrected to AGPL-only in this pass). Upstream fixes now included:
+## [1.2.2] - 2026-11-30
 
-- MTA: queued-message lock errors in a cluster retry within seconds instead of
-  parking for ten minutes.
-- IMAP: IDLE no longer sends unsolicited `FETCH` responses (Thunderbird/Evolution
-  message-skip fix); CR/LF in mailbox names sent as literals (response-injection
-  fix).
-- JMAP: duplicate ids in `/get` answered once; `Mailbox/set` refuses duplicate
-  sibling names; `Email/set` rejects multi-level keyword/mailboxId patches and
-  combined replace+patch.
-- Sieve: invalid scripts reported as `invalidSieve`; unsupported `require`
-  refused; `redirect` keeps empty envelope sender; `reject` sends MDN not DSN;
-  mail rules now reject with `ereject`.
-- Calendar: iMIP invitations label UTC/fixed-offset times without `TZID`.
-- Exchange: MAPI cached-mode bodies over 32 KiB (Outlook empty-body fix); EWS
-  returns `PR_ENTRYID`/`PR_ATTR_HIDDEN` (Apple Mail folder-sync fix); EAS Find
-  parses KQL (`from:"..." OR subject:"..."`); SendMail/SmartReply/SmartForward
-  accept raw `message/rfc822` at all protocol versions (Outlook iOS/Android);
-  refused EAS requests logged as `http.error`; empty `Recurrence` stored as a
-  single event (iOS Calendar fix).
-- Auth: password logins on an OIDC-directory domain fail as invalid credentials
-  (`535 5.7.8`) and count toward the auth auto-ban.
-- Security: `x:AppPassword/set` / `x:ApiKey/set` only touch their own credential
-  type; S/MIME key harvesting limits signed-content nesting (stack-overflow DoS
-  fix); `Mailbox/set` pointer patches into `shareWith` require the share right.
-- Store: trace retention over 2021-09-22 no longer fails the unindex task;
-  unavailable in-memory store fails with "not configured" pointing to startup log.
+After upgrading, update the spam filter rules to version 3.0.5 or later by running a `SpamFilterMaintenance` task with `maintenanceType` set to `updateRules`, so the new QR code tags are scored. SMTP relay routes configured with `authUsername` and `authSecret` must have their credentials re-entered in the new `auth` setting after upgrading, as the old fields are not carried over.
 
-### Gnoppix Mail notes for this release
+## Added
+- Storage:
+  - Online backups of RocksDB and SQLite data stores, on a schedule or as a `backup` maintenance task, to a directory or to S3-compatible storage (write only), compressed and optionally encrypted with a SymmetricKey, with optional size or full verification (#490).
+  - Mirrored blob store, which keeps every blob in two blob stores of any type, such as two S3 providers or S3 and a filesystem.
+- Spam filter:
+  - QR codes in image attachments, inline images, `data:` URIs, HTML tables and Unicode block characters are decoded (#1034).
+  - Tenant admins can list, view and delete the spam training samples of accounts in their own tenant; adding samples for other accounts stays reserved to server administrators.
+  - With `trustReplies` enabled, an iMIP update, reply or cancellation about an event already in the recipient's calendars is kept out of Junk when it comes from an authenticated sender who is a participant of the stored event.
+- MTA: 
+  - Relay routes authenticate with OAuth 2.0 (XOAUTH2 or OAUTHBEARER) through the new `auth` setting.
+  - Expressions: `%` modulo operator, with the same precedence as `*` and `/`. (#2914).
+- JMAP:
+  - The maximum size of Identity `textSignature` and `htmlSignature` is now configurable with `maxSignatureSize` in the JMAP settings, and the default goes from 2 KB to 100 KB so signatures with an inline logo fit (#2478).
+  - Mailing lists can be listed read-only in `Principal/get` and `Principal/query` as `group` principals with their address and description, without members, when the new `listMailingLists` sharing setting (off by default).
+  - Blob downloads honour a single HTTP `Range` (`206` with `Content-Range`, or `416`) and carry a strong `ETag` checked by `If-Range`.
+- Server:
+  - `SIGHUP` reloads TLS certificates and settings on the local node, so `systemctl reload stalwart`, `docker kill -s HUP` or an ACME client deploy hook can pick up new certificate files without admin credentials or a restart (#352).
+  - A warning is printed at startup when `STALWART_RECOVERY_ADMIN` is set outside recovery mode, as a reminder that this administrator account bypasses two-factor authentication.
+- Telemetry:
+  - `message-ingest.*` events carry the JMAP email id (`id`), so a webhook consumer can fetch a new message with `Email/get` without an `Email/query`.
+  - Stored traces can be searched by account name, which is now indexed with the other trace keywords.
+  - The log viewer (`x:Log/query`) filters entries by level, by event (an exact event id such as `smtp.connection-start`, or a family such as `smtp`) and by time window, and a time window stops reading the log files once it reaches entries older than its start.
+- TLS:
+  - Listeners can require a client certificate issued by trusted certificate authorities, with optional revocation lists (`tlsClientAuth`, implicit TLS only) (#2331).
+  - SMTP relay routes, PostgreSQL, MySQL and LDAP accept custom TLS settings (`tlsSettings`): trusted certificate authorities, revocation lists, hostname verification and a client certificate (#277, #2331, #2380).
+- CalDAV:
+  - Apple's `calendar-color` and `calendar-order` properties are now the calendar's JMAP `color` and `sortOrder`.
+  - `{account}` in the `defaultDisplayName` of the Calendar and AddressBook settings is replaced with the account name when the default calendar and address book are created.
+- IMAP: `COMPRESS=DEFLATE` (RFC 4978) compresses commands and responses for clients that ask for it.
+- Exchange: group mailboxes are available over EWS and ActiveSync. Members see a Shared Folders folder with one folder per group, holding its mail, calendars and contacts, in Apple Mail, Calendar and Contacts and on ActiveSync devices.
 
-- **Exchange endpoint network allow-list.** New environment variable
-  `GNOPPIX_MAIL_EXCHANGE_ALLOWED_NETWORKS`: comma-separated IP addresses or CIDR
-  networks (e.g. `10.8.0.0/24,127.0.0.0/8`). When set, only requests whose client
-  address matches may reach Exchange protocol endpoints (`/ews`,
-  `/Microsoft-Server-ActiveSync`, `/mapi`, `/oab`); other sources receive a plain
-  404 from the HTTP router (no auth challenge is issued). Unset or empty (the
-  default) preserves the previous behaviour with no restriction. Autodiscover
-  documents (`/autodiscover/*`) are not affected. Invalid entries abort startup
-  with a clear error, matching the other `GNOPPIX_MAIL_*` environment settings.
-  Requires a service restart. This closes the EAS-on-:4443 exposure next to
-  reverse-proxy path gates that can only see the traffic they terminate.
-- **Microsoft Exchange protocols** for Outlook, Apple Mail, Calendar and Contacts, and ActiveSync devices:
-Exchange Web Services (EWS): mail, calendar, contacts, tasks, folders, sharing and delegates, free/busy, inbox rules, out of office, reminders, name resolution and distribution lists, streaming and pull notifications; schema versions Exchange 2010 SP2 to Exchange 2016 (ewsVersion).
-MAPI over HTTP (EMSMDB and NSPI) for Outlook for Windows in online and cached mode: incremental change synchronization, offline address book, delegate access, rules and junk e-mail settings, reminders, search folders and read receipts.
-Exchange ActiveSync 14.1 and 16.1: mail, calendar, contacts, tasks and notes, folder sync, Ping, SendMail, SmartReply, SmartForward, ItemOperations, MeetingResponse, ResolveRecipients, Search, Settings and out of office.
-Autodiscover (POX, SOAP and JSON v2) for EWS, MAPI over HTTP and ActiveSync.
+## Fixed
+- MTA:
+  - Delivery status notifications keep the `message/delivery-status` part 7-bit US-ASCII as RFC 3464 requires: non-ASCII diagnostic text, such as a Sieve `ereject` reason, is sent as an RFC 2047 encoded word
+  - Outbound OAUTHBEARER authentication sends the GS2 header and key/value framing required by RFC 7628 instead of the bare token.
+  - An authenticated submission session is closed with `421 4.7.0` at its next MAIL FROM, DATA or BDAT once the account loses access.
+  - Sub-addressing is applied wherever a local address is looked up, as delivery already did: `is_local_address` is true for `user+tag@` on a local domain.
+  - Delivery status notifications, the Sieve `reject` MDN and local delivery failures report the recipient address the sender used instead of the address it was rewritten to by an alias, masked address, sub-address, catch-all.
+  - Masked addresses are delivered only for the exact address that was handed out (or the same local part on an alias of its domain); the same identifier with another prefix or on another hosted domain is now refused as an unknown recipient.
+- Sieve:
+  - Vacation replies and `reject` MDNs for mail sent to an alias, sub-address, masked address or catch-all of the account now come from that address, without the account's display name and DKIM-signed for its domain.
+  - A `redirect` of an unauthenticated message (neither submitted nor passing DMARC) whose From address belongs to the account's own organizational domain is dropped and the message filed into the Inbox.
+  - Accounts without the `emailSend` permission no longer send mail through Sieve.
+- Calendar:
+  - An iMIP message queued for an account that was deleted before it was sent is now dropped as obsolete instead of being retried for three days.
+  - The display name in the `From` header of iMIP messages is the `CN` the organizer or replying attendee has in the iTIP message, so invitations sent from an alias or role address no longer show the account owner's personal name.
+- TLS:
+  - A TLS listener whose configuration fails to load at startup is no longer started without TLS, and no longer prevents the following listeners from getting theirs.
+  - A certificate loaded from a file is no longer deleted from the registry when the file holds an expired certificate.
+  - A certificate whose private key cannot be loaded no longer displaces a valid certificate for the same name, and no longer updates its stored expiry, issuer and names.
+- ACME: renewal scheduling and `reuseKey` ignore expired certificates loaded from files.
+- Autoconfig: the provider logo in the PACC document (`/.well-known/user-agent-configuration.json`) now has its `content-type`, derived from the file extension of the logo URL.
+- Spam filter:
+  - `SPOOF_DISPLAY_NAME` no longer compares the display-name address with the envelope sender when it matches a DMARC-authenticated From.
+  - The `SUSPICIOUS_RECIPS` similarity check compares at most the first 50 To and Cc addresses, and `RCPT_IN_SUBJECT` and `RCPT_LOCAL_IN_SUBJECT` search the first 1 KiB of the subject.
+  - Pyzor queries use a connected socket and a random thread id, and only accept the reply from the Pyzor server that carries the same thread id, so spoofed UDP datagrams can no longer change Pyzor results.
+- IMAP:
+  - STARTTLS is only advertised and accepted before authentication; after login it gets a tagged `BAD` (Reported by Hebin Lv (吕贺彬), Beijing University of Posts and Telecommunications).
+  - `RENAME INBOX` is refused with `NO [CANNOT]` instead of replying OK without moving anything (Reported by Hebin Lv (吕贺彬), Beijing University of Posts and Telecommunications).
+  - IDLE reports changes that arrived while the session was between commands as soon as it starts, and repeats once an `EXISTS` that was sent inside another command's response.
+  - `STORE` and `APPEND` reject the `\Recent` flag with a tagged `BAD` instead of storing it, as RFC 3501 requires (Reported by Hebin Lv (吕贺彬), Beijing University of Posts and Telecommunications).
+  - `SEARCH HEADER Message-ID` (and `In-Reply-To`, `References`, `Resent-Message-ID`) finds messages when the value includes the angle brackets, and so does the JMAP `header` filter (Reported by Hebin Lv (吕贺彬), Beijing University of Posts and Telecommunications).
+- IMAP, JMAP, Sieve, Exchange: mailbox names containing control characters, such as a line break, are refused when a mailbox is created or renamed over IMAP, JMAP, Sieve `fileinto :create`, EWS, ActiveSync or MAPI.
+- IMAP, POP3, ManageSieve, SMTP: after an account change that leaves its permissions unchanged, an open session renews its access token once and keeps it.
+- Registry:
+  - Inline secret keys containing a line break or other control character are rejected.
+  - Domains and addresses under the special-use TLDs `example`, `invalid` and `alt` and the DN42 overlay TLD `dn42` are accepted.
+  - Tenant names are unique, so two tenants can no longer share a name and show up as the same entry in tenant pickers.
+- JMAP:
+  - `EmailSubmission/set` refuses with `cannotUnsend` to cancel a submission already delivered to one of its recipients, and removes the queued message again when the submission record cannot be saved.
+  - Identities created automatically for an account without a description get an empty name instead of the account login.
+  - `Mailbox/get` returns `shareWith` when `properties` is null, `urn:ietf:params:jmap:mail:share` is listed in the session capabilities, and `shareWith` is `null` for a mailbox, calendar or address book that is not shared.
+  - Creating an `EmailSubmission` requires the `emailSend` permission (Reported by Vince Boekestijn).
+  - A push subscription's `emailPush` requires `jmapEmailGet` and stops when the account loses it, and a member removed from a group stops receiving the group's pushes (Reported by Vince Boekestijn).
+  - `Calendar/changes` and `AddressBook/changes` list both the old and the new default after `onSuccessSetIsDefault`, and `AddressBook/set` reports `isDefault` on both.
+  - `CalendarEventNotification/set`, `ShareNotification/set`, `VacationResponse/set`, `ShareNotification/get` and the `x:` registry methods report ids in a format the server does not use as `notFound` instead of leaving them out.
+  - The session state is the same on every cluster node and across restarts, so clients behind a load balancer no longer refetch the session on each node switch.
+  - `sentAt` and `header:Date:asDate` are `null` for a message whose `Date` header holds an out-of-range day, time or year (including a day past the end of the month).
+  - `x:Log/query` with `limit` 0 returns no ids without reading the log files, instead of scanning every log file and returning all ids.
+- Cluster: push subscriptions created or renewed at runtime are no longer registered and delivered by nodes without the `pushNotifications` task.
+- Exchange:
+  - MAPI: requests with `Content-Type: application/octet-stream` are accepted, so the Microsoft Remote Connectivity Analyzer address book test no longer fails with Invalid Header.
+  - EWS: `FindItem`, `GetItem`, `SyncFolderItems`, `ExecuteSearch`, `FindConversation` and `GetConversationItems` read message headers in batches instead of one store read per message, making listings with the Default shape several times faster.
+  - MAPI: Outlook in Cached Exchange Mode now removes calendar events and contacts deleted from another client without an Update Folder, and calendar and address book folders report their item count instead of 0.
+  - EWS, ActiveSync, MAPI, NSPI, OAB and Autodiscover hide the data types whose JMAP read permission the app password, API key or role lacks, as they already did for OAuth scopes (Reported by Vince Boekestijn).
+  - A renamed default calendar or address book keeps its name in Outlook, Apple Calendar and on ActiveSync devices instead of showing as Calendar or Contacts; an untouched default keeps the standard name.
+  - EWS: an authenticated GET or HEAD on `/EWS/Exchange.asmx` now answers with a service page instead of 405, so Outlook for Mac can add the account.
+  - EWS: `FindItem` with a `QueryString` (AQS) now searches the folder's full-text index instead of returning every item, and `/EWS/Services.wsdl` with its schemas is served again as Exchange does, for DavMail setups that point at the WSDL.
+  - ActiveSync: a new Ping ends the same device's previous Ping, as Exchange does, so an iPhone no longer fills the account's concurrent request limit with its own Pings and blocks sending.
+  - MAPI: folders created or renamed from another client now reach Outlook in Cached Exchange Mode without a restart, through hierarchy row notifications carrying the parent folder's new hierarchy revision.
+  - MAPI: the NSPI `GetAddressBookUrl` request returns the address book URL with `?MailboxId=`, the same URL Autodiscover advertises, as Exchange does.
+  - MAPI: the NSPI `GetMailboxUrl` request returns the mailbox URL with `?MailboxId=`, taken from the server DN as Exchange does.
+  - MAPI: a message saved without a body reports `PidTagNativeBody` 0 (undefined) instead of plain text, recipients keep their order across a save when To, Cc and Bcc are interleaved, and `RopReadRecipients` on a handle opened before the message had recipients answers `ecNotFound` instead of rows without columns.
+  - MAPI: folders created at the top of the mailbox or deleted from another client now appear and disappear in Outlook in Cached Exchange Mode without a restart, through hierarchy row added and row deleted notifications.
+  - MAPI: a message saved with only a rich text (RTF) body reports `PidTagNativeBody` 2 (RTF) and `PidTagRtfInSync` true instead of plain text, and Outlook in Cached Exchange Mode receives its body as RTF; opaque S/MIME messages report `PidTagNativeBody` 0, as Exchange does.
+  - EWS, ActiveSync, MAPI: a task folder created under Tasks before the account has a task list is now placed under the new default task list instead of the top of the mailbox, so a hierarchy sync rooted at Tasks reports it.
+  - ActiveSync: a task recurrence whose `Start` is before 1601 (such as `0001-01-01`, an unset .NET date) is refused with Sync status 6 instead of being accepted.
+  - MAPI: a draft resaved with a new rich text (RTF) body no longer keeps its previous plain text or HTML body.
+  - MAPI: forward and delegate rule recipients read back with their reserved byte set to 0, as Exchange 2010 and later return them.
+  - MAPI: `PidTagBodyContentLocation` and `PidTagBodyContentId` are sent as the `Content-Location` and `Content-ID` of the message body part and read back from it, so they survive submission and delivery as on Exchange.
+- WebDAV: `sync-collection`, `expand-property` and `principal-match` reports require the same per-collection permission as `PROPFIND` (Reported by Vince Boekestijn).
+- HTTP:
+  - The permissive CORS policy allows the `Cache-Control` request header, in OPTIONS preflights as well as in regular responses, so browser JMAP clients that send it pass the preflight.
+  - The management API reads a request body only for the login and calendar RSVP endpoints, limited to 64 KiB, instead of buffering up to 1 MiB for any POST under `/api` before authentication.
+- Listeners: a `[::]` listener also accepts IPv4 clients on FreeBSD, and on Linux hosts with `net.ipv6.bindv6only=1`.
+- Search:
+  - PostgreSQL and MySQL: negated searches (IMAP `SEARCH NOT`, JMAP `NOT` filters) now also match messages that lack the searched field, such as `NOT FROM x` on a message without a From header or `NOT HEADER X-Foo bar` on a message without that header.
+  - PostgreSQL: exact header searches, such as a lookup by `Message-ID`, use the header index instead of reading every message of the account.
+  - PostgreSQL: at startup, search table indexes are only created when missing.
+  - PostgreSQL and Elasticsearch: From, To, Cc and Bcc searches match part of an address.
+- Auth:
+  - Authentication errors no longer log the presented credential: an undecodable bearer token, an undecodable Basic value or the value sent with an unsupported mechanism is left out of the event.
+  - The OAuth token endpoint answers `invalid_grant` for an authorization or device code that does not have the format the server issues, without looking it up.
+  - A superseded OAuth refresh token is accepted as a retry of a lost refresh response only within 60 seconds of the rotation; presented later, it is treated as reuse and the grant is revoked.
+  - Removing a passkey revokes the account's OAuth grants, as a password change does.
+  - Plaintext (`{PLAIN}`, `{CLEAR}` or no scheme), salted SHA (`{SSHA}`, `{SSHA256}`, `{SSHA512}`) and unsalted digest (`{SHA*}`, `{MD5}`) passwords, and the OAuth PKCE challenge, are compared in constant time.
+  - Client secrets issued by OAuth dynamic client registration are hashed with the configured `passwordHashAlgorithm` instead of always Argon2id.
+  - When an OpenID Connect provider cannot be reached or answers with a server error or 429, logins fail as temporary instead of as invalid credentials.
 
+## [1.2.1] - 2026-11-25
+
+## Fixed
+- MTA: in a cluster, an in-memory store error while locking a queued message now retries within seconds instead of parking the message for ten minutes.
+- IMAP:
+  - IDLE no longer sends unsolicited `FETCH` responses for newly arrived messages, which made Thunderbird and Evolution skip messages announced by `EXISTS` while another command was running.
+  - Mailbox names and other strings containing CR or LF are sent as literals, so a shared mailbox name can no longer inject response lines into another user's session (Reported by Vince Boekestijn).
+- JMAP:
+  - `/get` methods list an id requested more than once only once in `list` or `notFound`.
+  - `Mailbox/set` refuses two sibling mailboxes with the same name created or renamed in the same request.
+  - `Email/set` rejects with `invalidPatch` a keyword or mailbox pointer deeper than one level, and an update that both replaces and patches `keywords` or `mailboxIds`.
+- Sieve:
+  - JMAP reports invalid scripts as `invalidSieve`, a `require` of an unsupported extension is refused, invalid header names in tests no longer fail compilation, and imap4flags variable names require `variables`.
+  - `redirect` keeps an empty envelope sender (`MAIL FROM:<>`), and `reject` sends a failure MDN instead of a DSN; `ereject` still produces a DSN. Mail rules now reject with `ereject` (protocol-level refusal) instead of `reject`.
+- Calendar: iMIP invitation and update emails now label UTC and fixed-offset times that have no `TZID` with their time zone.
+- Exchange:
+  - MAPI: Outlook in cached mode no longer shows an empty body for messages whose HTML part is larger than 32 KiB; properties over 32 KiB are now included in cached-mode downloads and FastTransfer copies.
+  - EWS: folders now return the `PR_ENTRYID` and `PR_ATTR_HIDDEN` extended properties when requested, which Apple Mail needs to sync the folder list without crashing.
+  - ActiveSync: Find reads its search text as KQL, so iOS Mail server searches such as `from:"name" OR subject:"name"` find messages again.
+  - ActiveSync: SendMail, SmartReply and SmartForward accept a raw `message/rfc822` body at every protocol version, so Outlook for iOS and Android can send mail.
+  - ActiveSync: refused SendMail, SmartReply and SmartForward requests, and requests refused for their body type or invalid WBXML, are logged as `http.error` (debug) with the command, the ActiveSync status and the reason.
+  - ActiveSync: a calendar Add with an empty `Recurrence` element is stored as a single event instead of failing with status 6, so iOS Calendar can create events again.
+- Auth: password logins on a domain served by an OpenID Connect directory now fail as invalid credentials (`535 5.7.8` over SMTP) and count toward the authentication auto-ban.
+- Security:
+  - `x:AppPassword/set` and `x:ApiKey/set` only update or delete credentials of their own type, so an app password or API key can no longer change the account password or remove its TOTP (Reported by Vince Boekestijn and Justin Middler).
+  - S/MIME key harvesting limits the nesting of the signed content, so a crafted signed message can no longer crash the server with a stack overflow (Reported by Justin Middler).
+  - `Mailbox/set` requires the share right for pointer patches into `shareWith`, so a sharee without `mayShare` can no longer change a mailbox's permissions (Reported by Ajiz Ariyanto).
+- Store maintenance: a trace retention longer than the time since 2021-09-22 no longer fails the task with "Invalid id cutoff for global unindex".
+- In-memory store: when the configured store is not available (for example Stalwart Keep was unreachable at startup), operations now fail with "not configured" and point to the startup log instead of "Operation not supported by store".
 
 ## [1.2.0] - 2026-11-23
 
@@ -66,42 +174,8 @@ Upgrade instructions:
   - User, group and administrator roles: `sysMailRule*`, `sysBlockedSender*`, `sysSafeSender*` and `sysCalendarSettings*`.
   - Administrator role: `sysExchangeGet` and `sysExchangeUpdate`.
 
-  Add these permissions manually using the recovery administrator or restart the server once with the environment variable `GNOPPIX_MAIL_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
+  Add these permissions manually using the recovery administrator or restart the server once with the environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
 - **Upgrade the WebUI to version 2.1.1.**
-
-### Gnoppix Mail notes for this release
-
-Full file-by-file record of this sync: `CHANGELOG-1.2.0-SYNC.md` (derived by
-comparing sha256 of every path in the fork before, the merged tree, and the
-stripped upstream 1.1.1/1.2.0 trees). Totals for the server tree: 711 files
-added from upstream 1.2, 247 took the upstream change as-is, 42 merged cleanly
-with local edits, 17 merged after resolving 27 conflict regions, 51 fork edits
-carried over untouched, 4 gnoppix-mail-only files kept, 2 files removed,
-1358 unchanged.
-
-- Synced the fork from upstream Stalwart v1.1.1 to v1.2.0. The upstream 1.2.0
-  source was passed through `strip_enterprise.py` again: 66 SEL-only files stay
-  out of the tree (1.2.0 added no new SEL-only files), 2301 files had their
-  `#[cfg(feature = "enterprise")]` plumbing removed, and the `enterprise`
-  Cargo feature no longer exists in any crate.
-- Exchange (EWS, MAPI over HTTP, ActiveSync, OAB, NSPI, autodiscover) is taken
-  under the AGPL option of the upstream dual license and is enabled by default;
-  drop `exchange` from `crates/main/Cargo.toml` default features to build
-  without it. New crates: `crates/exchange`, `crates/exchange-proto`,
-  `crates/fdb`.
-- SCIM provisioning stays out (SEL-only upstream), so `crates/scim*` are not
-  workspace members.
-- `Dockerfile.fdb` was removed: upstream 1.2 builds the FoundationDB client
-  natively with the `foundationdb` feature; the `foundationdb-c` feature keeps
-  the libfdb_c option. `foundation` replaced the old `foundationdb` store
-  backend name.
-- The storage schema stamp is unchanged (`7 | OSS flag`), so existing
-  gnoppix-mail 1.1.x databases open without a schema migration.
-- Environment variables keep the fork's `GNOPPIX_MAIL_` prefix, including the
-  new `GNOPPIX_MAIL_RECOVERY_MODE_BIND` and `GNOPPIX_MAIL_RECOVERY_MODE_PORT`.
-- The bundled WebUI is still the fork's 2.1.0 tree; upstream recommends 2.1.1
-  for the new `x:MailRule`, `x:BlockedSender`, `x:SafeSender`,
-  `x:CalendarSettings` and `x:Exchange` objects.
 
 ## Added
 - **Microsoft Exchange** protocols for Outlook, Apple Mail, Calendar and Contacts, and ActiveSync devices (disabled by default):
@@ -219,7 +293,7 @@ carried over untouched, 4 gnoppix-mail-only files kept, 2 files removed,
   - Elasticsearch: searches return more than 10,000 matches and rejected bulk documents are reported.
 - Archiving: restoring items of a deleted account is refused.
 - Log viewer: only files written by the log tracer are read.
-- Recovery and bootstrap mode: new `GNOPPIX_MAIL_RECOVERY_MODE_BIND` environment variable sets the setup listener address, and an invalid bind address stops startup.
+- Recovery and bootstrap mode: new `STALWART_RECOVERY_MODE_BIND` environment variable sets the setup listener address, and an invalid bind address stops startup.
 
 ## [1.1.1] - 2026-11-16
 
@@ -268,7 +342,7 @@ carried over untouched, 4 gnoppix-mail-only files kept, 2 files removed,
 
 ## [1.1.0] - 2026-11-09
 
-**Add the passkey permissions to the default roles.** Passkey management needs the new `sysPasskey*` permissions, which default roles created by an earlier version do not include. Add these permissions manually using the recovery administrator or restart the server once with the environment variable `GNOPPIX_MAIL_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
+**Add the passkey permissions to the default roles.** Passkey management needs the new `sysPasskey*` permissions, which default roles created by an earlier version do not include. Add these permissions manually using the recovery administrator or restart the server once with the environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
 
 ## Added
 - **Passkeys** (WebAuthn) for accounts in the internal directory:
@@ -313,14 +387,14 @@ carried over untouched, 4 gnoppix-mail-only files kept, 2 files removed,
 - Apps signing in through an external OpenID Connect provider: create the scopes in the provider and assign them to the apps that need them.
 - WebUI: no action needed.
 
-**Add the new permissions to the default roles (not a breaking change).** This release adds new permissions, and default roles are created only on the first start of a new installation, so on an upgraded server they are missing and the features they control stay unavailable. Restart the server once with the environment variable `GNOPPIX_MAIL_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
+**Add the new permissions to the default roles (not a breaking change).** This release adds new permissions, and default roles are created only on the first start of a new installation, so on an upgraded server they are missing and the features they control stay unavailable. Restart the server once with the environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true` to add them, then remove the variable. See [Default roles on upgraded servers](https://stalw.art/docs/auth/authorization/permissions#default-roles-on-upgraded-servers) for details.
 
 ## Added
 - Blob storage:
   - Blob encryption at rest. Blobs can be encrypted by the server with symmetric keys (AES-256-GCM or ChaCha20-Poly1305) defined as `SymmetricKey` objects.
   - Zstandard compression for blobs (`zstd` in `compressionAlgorithm`).
   - `BlobRecode` task, which rewrites stored blobs with a chosen compression and encryption.
-- `GNOPPIX_MAIL_UPDATE_ROLE_PERMISSIONS` environment variable. When set to `true` (or `1`), startup adds to each default role every permission introduced after v1.0.0 that a new install would give that role and that the role is missing.
+- `STALWART_UPDATE_ROLE_PERMISSIONS` environment variable. When set to `true` (or `1`), startup adds to each default role every permission introduced after v1.0.0 that a new install would give that role and that the role is missing.
 - OAuth: Stalwart scopes `urn:stalwart:oauth:scope:security`, `urn:stalwart:oauth:scope:settings` and `urn:stalwart:oauth:scope:full`, so clients signing in through Stalwart or an external OpenID Connect provider can manage app passwords, API keys and account settings.
 
 ## Fixed
@@ -1225,7 +1299,7 @@ If you are upgrading from v0.16.x, replace the binary (or run `docker pull`). If
 ## Added
 
 ## Changed
-- Replaced `GNOPPIX_MAIL_HTTPS_PORT` with `GNOPPIX_MAIL_PUBLIC_URL`.
+- Replaced `STALWART_HTTPS_PORT` with `STALWART_PUBLIC_URL`.
 - App Passwords now begin with `app_` instead of `app ` to avoid issues with some clients that do not support spaces in passwords.
 
 ## Fixed
