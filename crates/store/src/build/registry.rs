@@ -21,7 +21,7 @@ impl RegistryStore {
             RegistryInit::Ok(data_store) => {
                 if inner.env_recovery_admin.is_some() && !inner.env_recovery_mode {
                     eprintln!(
-                        "⚠️  STALWART_RECOVERY_ADMIN is set outside recovery mode: this account \
+                        "⚠️  GNOPPIX_MAIL_RECOVERY_ADMIN is set outside recovery mode: this account \
                          has full administrator access and bypasses two-factor authentication. \
                          Unset it once it is no longer needed."
                     );

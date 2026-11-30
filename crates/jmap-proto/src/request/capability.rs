@@ -452,7 +452,7 @@ impl Session {
 impl Default for SieveSessionCapabilities {
     fn default() -> Self {
         Self {
-            implementation: "GnoppixMail v1.2.0",
+            implementation: "GnoppixMail v1.2.2",
         }
     }
 }

@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use crate::{BlobStore, backend::fs::FsStore, registry::bootstrap::Bootstrap};
@@ -43,17 +43,6 @@ impl BlobStore {
             structs::BlobStore::FileSystem(file_system_store) => {
                 FsStore::open(file_system_store).await
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            structs::BlobStore::Sharded(store) => {
-                crate::backend::composite::sharded_blob::ShardedBlob::open(store, bp).await
-            }
-            #[cfg(feature = "enterprise")]
-            structs::BlobStore::Mirrored(store) => {
-                crate::backend::composite::mirrored_blob::MirroredBlob::open(store, bp).await
-            } // SPDX-SnippetEnd
             _ => Err("Binary was not compiled with the selected blob store backend".to_string()),
         };
 
@@ -66,21 +55,4 @@ impl BlobStore {
         }
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn downgrade_store(self) -> BlobStore {
-        match self {
-            BlobStore::Sharded(_) => BlobStore::default(),
-            BlobStore::Mirrored(store) => store.primary().clone(),
-            other => other,
-        }
-    }
-
-    #[cfg(feature = "enterprise")]
-    pub fn is_enterprise(&self) -> bool {
-        matches!(self, BlobStore::Sharded(_) | BlobStore::Mirrored(_))
-    }
-    // SPDX-SnippetEnd
 }

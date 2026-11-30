@@ -1,5 +1,5 @@
 [Unit]
-Description=Stalwart Server
+Description=Gnoppix Mail Server
 Conflicts=postfix.service sendmail.service exim4.service
 ConditionPathExists=__PATH__/etc/config.json
 After=network-online.target
@@ -11,11 +11,11 @@ KillMode=process
 KillSignal=SIGINT
 Restart=on-failure
 RestartSec=5
-ExecStart=__PATH__/bin/stalwart --config=__PATH__/etc/config.json
+ExecStart=__PATH__/bin/gnoppix-mail --config=__PATH__/etc/config.json
 ExecReload=/bin/kill -HUP $MAINPID
-SyslogIdentifier=stalwart
-User=stalwart
-Group=stalwart
+SyslogIdentifier=gnoppix-mail
+User=gnoppixmail
+Group=gnoppixmail
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 UMask=0077

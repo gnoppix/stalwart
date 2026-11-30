@@ -530,12 +530,6 @@ pub async fn copy_across(
     session_id: u64,
 ) -> trc::Result<Vec<AcrossCopied>> {
     let destination = server.account(to_account).await?;
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    let mut tenant_budget = server.tenant_quota_budget(&destination).await?;
-    // SPDX-SnippetEnd
     let mut sources = CopySources::new(
         from_account,
         items.iter().map(|item| item.document_id).collect(),
@@ -551,12 +545,6 @@ pub async fn copy_across(
                 .copy_message(
                     source,
                     &destination,
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    &mut tenant_budget,
-                    // SPDX-SnippetEnd
                     vec![item.to],
                     item.keywords,
                     item.received_at,
