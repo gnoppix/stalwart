@@ -1,6 +1,6 @@
 [package]
 name = "directory"
-version = "1.2.2"
+version = "1.2.3"
 edition = "2024"
 
 [dependencies]
@@ -36,9 +36,10 @@ subtle = "2.6"
 tokio = { version = "1.54", features = ["full"] }
 
 [features]
-mysql = []
-postgres = []
-sqlite = []
+enterprise = ["utils/enterprise", "store/enterprise", "trc/enterprise", "registry/enterprise"]
+mysql = ["store/mysql"]
+postgres = ["store/postgres"]
+sqlite = ["store/sqlite"]
 
 [lints]
 workspace = true

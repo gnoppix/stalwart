@@ -48,7 +48,9 @@ use dead::{DeadDemand, DeadPresence, dead_property_names};
 use get::{get, multiget};
 use groupware::{
     DavCalendarResource, DavResourceName,
-    calendar::{SCHEDULE_INBOX_ID, alerts::DefaultAlertsResolver},
+    calendar::{
+        SCHEDULE_INBOX_ID, alerts::DefaultAlertsResolver, attendee_view::AttendeeViewResolver,
+    },
 };
 use http_proto::HttpResponse;
 use hyper::StatusCode;
@@ -460,6 +462,7 @@ impl PropFindRequestHandler for Server {
         };
         let mut instances_exceeded = false;
         let mut default_alerts = DefaultAlertsResolver::default();
+        let mut attendee_views = AttendeeViewResolver::default();
         let mut paths = paths.into_iter();
 
         'outer: loop {
@@ -517,6 +520,7 @@ impl PropFindRequestHandler for Server {
                             event.inner,
                             content.stored(),
                             &mut default_alerts,
+                            &mut attendee_views,
                         )
                         .await?
                 {
