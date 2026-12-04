@@ -8,8 +8,6 @@ use super::{
     ArchivedCalendar, ArchivedCalendarEvent, Calendar, CalendarEvent, CalendarPreferences,
     alarm::CalendarAlarm,
 };
-#[cfg(feature = "enterprise")]
-use crate::archive::GroupwareArchive;
 use crate::{
     DavResourceName, DestroyArchive, Disposal, RFC_3986, SizeWriter,
     cache::GroupwareCache,
@@ -773,17 +771,6 @@ impl DestroyArchive<Archive<&ArchivedCalendarEvent>> {
                 .caused_by(trc::location!())?;
         }
 
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if let (Some(retention), Some(content)) = (retention, &content) {
-            server
-                .archive_event(batch, account_id, retention, event.inner, content.inner)
-                .await
-                .caused_by(trc::location!())?;
-        }
-        // SPDX-SnippetEnd
 
         server
             .release_or_read(

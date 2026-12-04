@@ -4,15 +4,18 @@
 #
 # SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
 #
-# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 
-# Stalwart install script -- based on the rustup installation script.
+# Gnoppix Mail install script -- based on the rustup installation script.
+#
+# Modifications: retargeted to Gnoppix Mail (binary, FHS paths, service,
+# GNOPPIX_MAIL_* env, media.gnoppix.org distribution).
 
 set -e
 set -u
 
-readonly BASE_URL="https://github.com/stalwartlabs/stalwart/releases/latest/download"
+readonly BASE_URL="${GNOPPIX_MAIL_BASE_URL:-https://media.gnoppix.org/gnoppix-mail/latest}"
 
 main() {
     local _arg
@@ -46,9 +49,9 @@ main() {
     local _os _uname _account
     _uname="$(uname)"
     case "$_uname" in
-        Linux)   _os="linux"; _account="stalwart" ;;
-        Darwin)  _os="macos"; _account="_stalwart" ;;
-        FreeBSD) _os="freebsd"; _account="stalwart" ;;
+        Linux)   _os="linux"; _account="gnoppixmail" ;;
+        Darwin)  _os="macos"; _account="_gnoppixmail" ;;
+        FreeBSD) _os="freebsd"; _account="gnoppixmail" ;;
         *)       err "❌ Install failed: Unsupported OS: $_uname" ;;
     esac
 
@@ -96,15 +99,15 @@ main() {
     local _bin_dir _bin_file _conf_dir _log_dir _data_dir _env_file _config_file
     if [ -z "$_prefix" ]; then
         _bin_dir="/usr/local/bin"
-        _log_dir="/var/log/stalwart"
+        _log_dir="/var/log/gnoppix-mail"
         if [ "$_os" = "freebsd" ]; then
             # hier(7): third-party config lives under /usr/local/etc,
             # variable data under /var/db
-            _conf_dir="/usr/local/etc/stalwart"
-            _data_dir="/var/db/stalwart"
+            _conf_dir="/usr/local/etc/gnoppix-mail"
+            _data_dir="/var/db/gnoppix-mail"
         else
-            _conf_dir="/etc/stalwart"
-            _data_dir="/var/lib/stalwart"
+            _conf_dir="/etc/gnoppix-mail"
+            _data_dir="/var/lib/gnoppix-mail"
         fi
     else
         _bin_dir="${_prefix}/bin"
@@ -112,9 +115,9 @@ main() {
         _log_dir="${_prefix}/logs"
         _data_dir="${_prefix}/data"
     fi
-    _bin_file="${_bin_dir}/stalwart"
+    _bin_file="${_bin_dir}/gnoppix-mail"
     _config_file="${_conf_dir}/config.json"
-    _env_file="${_conf_dir}/stalwart.env"
+    _env_file="${_conf_dir}/gnoppix-mail.env"
 
     local _upgrade=""
     if [ -e "$_config_file" ]; then
@@ -127,14 +130,14 @@ main() {
     assert_nz "$_arch" "arch"
 
     # Download and install the binary
-    say "⏳ Downloading stalwart for ${_arch}..."
+    say "⏳ Downloading gnoppix-mail for ${_arch}..."
     local _tmp _tar
     _tmp="$(mktemp -d)"
-    _tar="${_tmp}/stalwart.tar.gz"
-    ensure downloader "${BASE_URL}/stalwart-${_arch}.tar.gz" "$_tar" "$_arch"
-    ensure downloader "${BASE_URL}/stalwart-${_arch}.tar.gz.sha256" "${_tar}.sha256" "$_arch" \
-        "❌ Install failed: checksum file for stalwart-${_arch}.tar.gz is missing from the release."
-    if ! verify_sha256 "$_tar" "${_tar}.sha256" "stalwart-${_arch}.tar.gz"; then
+    _tar="${_tmp}/gnoppix-mail.tar.gz"
+    ensure downloader "${BASE_URL}/gnoppix-mail-${_arch}.tar.gz" "$_tar" "$_arch"
+    ensure downloader "${BASE_URL}/gnoppix-mail-${_arch}.tar.gz.sha256" "${_tar}.sha256" "$_arch" \
+        "❌ Install failed: checksum file for gnoppix-mail-${_arch}.tar.gz is missing from the release."
+    if ! verify_sha256 "$_tar" "${_tar}.sha256" "gnoppix-mail-${_arch}.tar.gz"; then
         ignore rm -rf "$_tmp"
         exit 1
     fi
@@ -146,7 +149,7 @@ main() {
     # Create directories
     ensure mkdir -p "$_bin_dir" "$_conf_dir" "$_log_dir" "$_data_dir"
 
-    ensure cp "${_tmp}/stalwart" "${_bin_file}.new"
+    ensure cp "${_tmp}/gnoppix-mail" "${_bin_file}.new"
     ensure chmod 0755 "${_bin_file}.new"
     ensure mv -f "${_bin_file}.new" "$_bin_file"
     ensure rm -rf "$_tmp"
@@ -190,7 +193,7 @@ main() {
     # Completion message
     local _host _port
     _host="$(hostname -f 2>/dev/null || hostname)"
-    _port="$(sed -n 's/^STALWART_RECOVERY_MODE_PORT=\([0-9][0-9]*\).*/\1/p' "$_env_file" 2>/dev/null | tail -n 1)"
+    _port="$(sed -n 's/^GNOPPIX_MAIL_RECOVERY_MODE_PORT=\([0-9][0-9]*\).*/\1/p' "$_env_file" 2>/dev/null | tail -n 1)"
     say ""
     if [ -n "$_upgrade" ]; then
         say "🎉 Upgrade complete! The service was restarted with the new binary."
@@ -202,26 +205,26 @@ main() {
     fi
     say "🎉 Installation complete!"
     say ""
-    say "Stalwart is running in bootstrap mode. A temporary administrator"
+    say "Gnoppix Mail is running in bootstrap mode. A temporary administrator"
     say "password was generated at startup and printed to the service logs."
     say ""
     say "👉 To find the password, inspect the service logs:"
     case "$_service_type" in
         systemd)
-            say "     journalctl -u stalwart -n 200 | grep -A8 'bootstrap mode'"
+            say "     journalctl -u gnoppix-mail -n 200 | grep -A8 'bootstrap mode'"
             ;;
         initd)
-            say "     grep -A8 'bootstrap mode' ${_log_dir}/stalwart.log"
+            say "     grep -A8 'bootstrap mode' ${_log_dir}/gnoppix-mail.log"
             ;;
         launchd)
-            say "     sudo log show --predicate 'process == \"stalwart\"' --last 5m"
+            say "     sudo log show --predicate 'process == \"gnoppix-mail\"' --last 5m"
             ;;
         rcd)
-            say "     grep -A8 'bootstrap mode' ${_log_dir}/stalwart.log"
+            say "     grep -A8 'bootstrap mode' ${_log_dir}/gnoppix-mail.log"
             ;;
     esac
     say ""
-    say "   Or set STALWART_RECOVERY_ADMIN=admin:<password> in"
+    say "   Or set GNOPPIX_MAIL_RECOVERY_ADMIN=admin:<password> in"
     say "   ${_env_file} and restart the service to pin a credential."
     say ""
     say "   Finish setup at: http://${_host}:${_port:-8080}/admin"
@@ -237,22 +240,22 @@ print_usage() {
     cat <<'EOF'
 Usage: install.sh [PREFIX]
 
-Install Stalwart into standard FHS paths or under a custom prefix.
+Install Gnoppix Mail into standard FHS paths or under a custom prefix.
 
 Options:
   -h, --help  Show this help.
 
-With no PREFIX, Stalwart is installed under standard FHS paths:
-  binary   /usr/local/bin/stalwart
-  config   /etc/stalwart/config.json      (/usr/local/etc/stalwart/config.json on FreeBSD)
-  env      /etc/stalwart/stalwart.env     (/usr/local/etc/stalwart/stalwart.env on FreeBSD)
-  logs     /var/log/stalwart/
-  data     /var/lib/stalwart/             (/var/db/stalwart on FreeBSD)
+With no PREFIX, Gnoppix Mail is installed under standard FHS paths:
+  binary   /usr/local/bin/gnoppix-mail
+  config   /etc/gnoppix-mail/config.json      (/usr/local/etc/gnoppix-mail/config.json on FreeBSD)
+  env      /etc/gnoppix-mail/gnoppix-mail.env     (/usr/local/etc/gnoppix-mail/gnoppix-mail.env on FreeBSD)
+  logs     /var/log/gnoppix-mail/
+  data     /var/lib/gnoppix-mail/             (/var/db/gnoppix-mail on FreeBSD)
 
 When PREFIX is provided, a self-contained layout is used instead:
-  binary   $PREFIX/bin/stalwart
+  binary   $PREFIX/bin/gnoppix-mail
   config   $PREFIX/etc/config.json
-  env      $PREFIX/etc/stalwart.env
+  env      $PREFIX/etc/gnoppix-mail.env
   logs     $PREFIX/logs/
   data     $PREFIX/data/
 EOF
@@ -260,37 +263,37 @@ EOF
 
 write_env_file() {
     cat > "$1" <<'EOF'
-# Environment variables for the Stalwart service.
+# Environment variables for the Gnoppix Mail service.
 # Uncomment and edit an entry to override its default.
 
 # Override the hostname used in HTTP responses
-#STALWART_HOSTNAME=mail.example.com
+#GNOPPIX_MAIL_HOSTNAME=mail.example.com
 
 # Override the public base URL published in OAuth, OIDC, and JMAP discovery
-# documents. Accepts scheme, host and optional port; serving Stalwart under a
+# documents. Accepts scheme, host and optional port; serving Gnoppix Mail under a
 # path prefix is not supported.
-#STALWART_PUBLIC_URL=https://mail.example.com
+#GNOPPIX_MAIL_PUBLIC_URL=https://mail.example.com
 
 # Enable bootstrap / recovery mode on startup. Accepted: 1, true. Default: false.
-#STALWART_RECOVERY_MODE=true
+#GNOPPIX_MAIL_RECOVERY_MODE=true
 
 # Log level while in recovery mode. Default: info.
-#STALWART_RECOVERY_MODE_LOG_LEVEL=debug
+#GNOPPIX_MAIL_RECOVERY_MODE_LOG_LEVEL=debug
 
 # HTTP port used in recovery mode. Default: 8080.
-#STALWART_RECOVERY_MODE_PORT=9090
+#GNOPPIX_MAIL_RECOVERY_MODE_PORT=9090
 
 # Fixed administrator credentials — format: username:password
 # Default: a temporary random password is generated and printed to the logs.
-#STALWART_RECOVERY_ADMIN=admin:changeme
+#GNOPPIX_MAIL_RECOVERY_ADMIN=admin:changeme
 
 # Cluster role assigned to this node. Must match a role name defined in the
 # cluster registry. Leave unset for a standalone (non-clustered) deployment.
-#STALWART_ROLE=primary
+#GNOPPIX_MAIL_ROLE=primary
 
 # Push-notification shard this node is responsible for, when running in a
 # cluster.
-#STALWART_PUSH_SHARD=1
+#GNOPPIX_MAIL_PUSH_SHARD=1
 EOF
 }
 
@@ -308,25 +311,25 @@ create_account() {
         _uid="$((_last_uid+1))"
         _gid="$((_last_gid+1))"
 
-        ensure dscl /Local/Default -create Groups/_stalwart
-        ensure dscl /Local/Default -create Groups/_stalwart Password \*
-        ensure dscl /Local/Default -create Groups/_stalwart PrimaryGroupID $_gid
-        ensure dscl /Local/Default -create Groups/_stalwart RealName "Stalwart service"
-        ensure dscl /Local/Default -create Groups/_stalwart RecordName _stalwart stalwart
+        ensure dscl /Local/Default -create Groups/_gnoppix-mail
+        ensure dscl /Local/Default -create Groups/_gnoppix-mail Password \*
+        ensure dscl /Local/Default -create Groups/_gnoppix-mail PrimaryGroupID $_gid
+        ensure dscl /Local/Default -create Groups/_gnoppix-mail RealName "Gnoppix Mail service"
+        ensure dscl /Local/Default -create Groups/_gnoppix-mail RecordName _gnoppix-mail gnoppix-mail
 
-        ensure dscl /Local/Default -create Users/_stalwart
-        ensure dscl /Local/Default -create Users/_stalwart NFSHomeDirectory /var/empty
-        ensure dscl /Local/Default -create Users/_stalwart Password \*
-        ensure dscl /Local/Default -create Users/_stalwart PrimaryGroupID $_gid
-        ensure dscl /Local/Default -create Users/_stalwart RealName "Stalwart service"
-        ensure dscl /Local/Default -create Users/_stalwart RecordName _stalwart stalwart
-        ensure dscl /Local/Default -create Users/_stalwart UniqueID $_uid
-        ensure dscl /Local/Default -create Users/_stalwart UserShell /usr/bin/false
+        ensure dscl /Local/Default -create Users/_gnoppix-mail
+        ensure dscl /Local/Default -create Users/_gnoppix-mail NFSHomeDirectory /var/empty
+        ensure dscl /Local/Default -create Users/_gnoppix-mail Password \*
+        ensure dscl /Local/Default -create Users/_gnoppix-mail PrimaryGroupID $_gid
+        ensure dscl /Local/Default -create Users/_gnoppix-mail RealName "Gnoppix Mail service"
+        ensure dscl /Local/Default -create Users/_gnoppix-mail RecordName _gnoppix-mail gnoppix-mail
+        ensure dscl /Local/Default -create Users/_gnoppix-mail UniqueID $_uid
+        ensure dscl /Local/Default -create Users/_gnoppix-mail UserShell /usr/bin/false
 
-        ensure dscl /Local/Default -delete /Users/_stalwart AuthenticationAuthority
-        ensure dscl /Local/Default -delete /Users/_stalwart PasswordPolicyOptions
+        ensure dscl /Local/Default -delete /Users/_gnoppix-mail AuthenticationAuthority
+        ensure dscl /Local/Default -delete /Users/_gnoppix-mail PasswordPolicyOptions
     elif [ "$_os" = "freebsd" ]; then
-        ensure pw useradd -n "$_account" -c "Stalwart service" -d /nonexistent -s /usr/sbin/nologin -w no
+        ensure pw useradd -n "$_account" -c "Gnoppix Mail service" -d /nonexistent -s /usr/sbin/nologin -w no
     else
         ensure useradd "$_account" -s /usr/sbin/nologin -M -r -U
     fi
@@ -354,16 +357,16 @@ config_store_dir() {
 
 say_systemd_paths() {
     say "The service can only write to the paths listed in ReadWritePaths"
-    say "of /etc/systemd/system/stalwart.service. If the data store, blob"
+    say "of /etc/systemd/system/gnoppix-mail.service. If the data store, blob"
     say "store or backups live elsewhere, add them with a drop-in:"
-    say "     sudo systemctl edit stalwart.service"
+    say "     sudo systemctl edit gnoppix-mail.service"
     say "Other direct edits to the unit file are replaced on upgrade."
     say ""
 }
 
 create_service_linux_systemd() {
     local _bin="$1" _config="$2" _env="$3" _user="$4" _conf_dir="$5" _data_dir="$6" _log_dir="$7"
-    local _unit="/etc/systemd/system/stalwart.service"
+    local _unit="/etc/systemd/system/gnoppix-mail.service"
     local _protect_home="true" _path _store_dir _default_rw _rw_paths _kept_rw=""
     _store_dir="$(config_store_dir "$_config")"
     _default_rw="\"${_conf_dir}\" \"${_data_dir}\" \"${_log_dir}\""
@@ -384,7 +387,7 @@ create_service_linux_systemd() {
     esac
     cat > "$_unit" <<EOF
 [Unit]
-Description=Stalwart
+Description=Gnoppix Mail
 Conflicts=postfix.service sendmail.service exim4.service
 After=network-online.target
 
@@ -398,7 +401,7 @@ RestartSec=5
 EnvironmentFile=-${_env}
 ExecStart=${_bin} --config=${_config}
 ExecReload=/bin/kill -HUP \$MAINPID
-SyslogIdentifier=stalwart
+SyslogIdentifier=gnoppix-mail
 User=${_user}
 Group=${_user}
 AmbientCapabilities=CAP_NET_BIND_SERVICE
@@ -433,8 +436,8 @@ SystemCallErrorNumber=EPERM
 WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
-    systemctl enable stalwart.service
-    systemctl restart stalwart.service
+    systemctl enable gnoppix-mail.service
+    systemctl restart gnoppix-mail.service
 }
 
 create_service_linux_initd() {
@@ -454,16 +457,16 @@ create_service_linux_initd() {
         _output_opts='--startas /bin/sh'
         _daemon_args='-c "exec $DAEMON $DAEMON_ARGS >> $LOGFILE 2>&1"'
     fi
-    cat > /etc/init.d/stalwart <<EOF
+    cat > /etc/init.d/gnoppix-mail <<EOF
 #!/bin/sh
 ### BEGIN INIT INFO
-# Provides:          stalwart
+# Provides:          gnoppix-mail
 # Required-Start:    \$network
 # Required-Stop:     \$network
 # Default-Start:     2 3 4 5
 # Default-Stop:      0 1 6
-# Short-Description: Stalwart Server
-# Description:       Starts and stops the Stalwart Server
+# Short-Description: Gnoppix Mail Server
+# Description:       Starts and stops the Gnoppix Mail Server
 # Conflicts:         postfix sendmail exim4
 ### END INIT INFO
 
@@ -475,9 +478,9 @@ PATH=/sbin:/usr/sbin:/bin:/usr/bin
 DAEMON=${_bin}
 DAEMON_ARGS="--config=${_config}"
 ENV_FILE=${_env}
-PIDFILE=/var/run/stalwart.pid
+PIDFILE=/var/run/gnoppix-mail.pid
 ULIMIT_NOFILE=65536
-LOGFILE=${_log_dir}/stalwart.log
+LOGFILE=${_log_dir}/gnoppix-mail.log
 
 [ -x "\$DAEMON" ] || exit 0
 
@@ -502,7 +505,7 @@ do_start()
 
 do_stop()
 {
-    start-stop-daemon --stop --quiet --retry=INT/30/KILL/5 --pidfile \$PIDFILE --name stalwart
+    start-stop-daemon --stop --quiet --retry=INT/30/KILL/5 --pidfile \$PIDFILE --name gnoppix-mail
     RETVAL="\$?"
     [ "\$RETVAL" = 2 ] && return 2
     start-stop-daemon --stop --quiet --oknodo --retry=0/30/KILL/5 --exec \$DAEMON
@@ -513,7 +516,7 @@ do_stop()
 
 case "\$1" in
   start)
-    [ "\$VERBOSE" != no ] && log_daemon_msg "Starting Stalwart Server" "stalwart"
+    [ "\$VERBOSE" != no ] && log_daemon_msg "Starting Gnoppix Mail Server" "gnoppix-mail"
     do_start
     case "\$?" in
         0|1) [ "\$VERBOSE" != no ] && log_end_msg 0 ;;
@@ -521,7 +524,7 @@ case "\$1" in
     esac
     ;;
   stop)
-    [ "\$VERBOSE" != no ] && log_daemon_msg "Stopping Stalwart Server" "stalwart"
+    [ "\$VERBOSE" != no ] && log_daemon_msg "Stopping Gnoppix Mail Server" "gnoppix-mail"
     do_stop
     case "\$?" in
         0|1) [ "\$VERBOSE" != no ] && log_end_msg 0 ;;
@@ -529,10 +532,10 @@ case "\$1" in
     esac
     ;;
   status)
-    status_of_proc "\$DAEMON" "stalwart" && exit 0 || exit \$?
+    status_of_proc "\$DAEMON" "gnoppix-mail" && exit 0 || exit \$?
     ;;
   restart)
-    log_daemon_msg "Restarting Stalwart Server" "stalwart"
+    log_daemon_msg "Restarting Gnoppix Mail Server" "gnoppix-mail"
     do_stop
     case "\$?" in
       0|1)
@@ -548,22 +551,22 @@ case "\$1" in
     esac
     ;;
   reload|force-reload)
-    log_daemon_msg "Reloading Stalwart Server" "stalwart"
-    start-stop-daemon --stop --signal HUP --quiet --pidfile \$PIDFILE --name stalwart
+    log_daemon_msg "Reloading Gnoppix Mail Server" "gnoppix-mail"
+    start-stop-daemon --stop --signal HUP --quiet --pidfile \$PIDFILE --name gnoppix-mail
     log_end_msg \$?
     ;;
   *)
-    echo "Usage: /etc/init.d/stalwart {start|stop|status|restart|reload|force-reload}" >&2
+    echo "Usage: /etc/init.d/gnoppix-mail {start|stop|status|restart|reload|force-reload}" >&2
     exit 3
     ;;
 esac
 
 exit 0
 EOF
-    ensure chmod +x /etc/init.d/stalwart
+    ensure chmod +x /etc/init.d/gnoppix-mail
     if [ -d /etc/logrotate.d ]; then
-        cat > /etc/logrotate.d/stalwart <<EOF
-${_log_dir}/stalwart.log {
+        cat > /etc/logrotate.d/gnoppix-mail <<EOF
+${_log_dir}/gnoppix-mail.log {
     su ${_user} ${_user}
     weekly
     rotate 4
@@ -575,13 +578,13 @@ ${_log_dir}/stalwart.log {
 }
 EOF
     fi
-    ensure update-rc.d stalwart defaults
-    service stalwart restart
+    ensure update-rc.d gnoppix-mail defaults
+    service gnoppix-mail restart
 }
 
 create_service_macos() {
     local _bin="$1" _config="$2" _env="$3" _user="$4"
-    local _plist="/Library/LaunchDaemons/stalwart.plist"
+    local _plist="/Library/LaunchDaemons/gnoppix-mail.plist"
 
     # Remove any legacy LaunchDaemons from a prior install
     if [ -f "$_plist" ]; then
@@ -597,9 +600,9 @@ create_service_macos() {
 <plist version="1.0">
     <dict>
         <key>Label</key>
-        <string>stalwart</string>
+        <string>gnoppix-mail</string>
         <key>ServiceDescription</key>
-        <string>Stalwart</string>
+        <string>Gnoppix Mail</string>
         <key>UserName</key>
         <string>${_user}</string>
         <key>GroupName</key>
@@ -626,65 +629,65 @@ EOF
 create_service_freebsd() {
     local _bin="$1" _config="$2" _env="$3" _user="$4" _log_dir="$5"
     ensure mkdir -p /usr/local/etc/rc.d
-    cat > /usr/local/etc/rc.d/stalwart <<EOF
+    cat > /usr/local/etc/rc.d/gnoppix-mail <<EOF
 #!/bin/sh
 
-# PROVIDE: stalwart
+# PROVIDE: gnoppix-mail
 # REQUIRE: NETWORKING LOGIN
 # KEYWORD: shutdown
 
 . /etc/rc.subr
 
-name="stalwart"
-rcvar="stalwart_enable"
-desc="Stalwart Server"
+name="gnoppix-mail"
+rcvar="gnoppix-mail_enable"
+desc="Gnoppix Mail Server"
 
 load_rc_config \$name
 
-: \${stalwart_enable:="NO"}
-: \${stalwart_runas_user:="${_user}"}
-: \${stalwart_runas_group:="${_user}"}
-: \${stalwart_config:="${_config}"}
-: \${stalwart_envfile:="${_env}"}
-: \${stalwart_logfile:="${_log_dir}/stalwart.log"}
-: \${stalwart_fdlimit:="65536"}
+: \${gnoppix-mail_enable:="NO"}
+: \${gnoppix-mail_runas_user:="${_user}"}
+: \${gnoppix-mail_runas_group:="${_user}"}
+: \${gnoppix-mail_config:="${_config}"}
+: \${gnoppix-mail_envfile:="${_env}"}
+: \${gnoppix-mail_logfile:="${_log_dir}/gnoppix-mail.log"}
+: \${gnoppix-mail_fdlimit:="65536"}
 
-pidfile="/var/run/stalwart.pid"
-supervisor_pidfile="/var/run/stalwart_daemon.pid"
+pidfile="/var/run/gnoppix-mail.pid"
+supervisor_pidfile="/var/run/gnoppix-mail_daemon.pid"
 procname="${_bin}"
 command="/usr/sbin/daemon"
-command_args="-f -H -o \${stalwart_logfile} -p \${pidfile} -P \${supervisor_pidfile} ${_bin} --config=\${stalwart_config}"
+command_args="-f -H -o \${gnoppix-mail_logfile} -p \${pidfile} -P \${supervisor_pidfile} ${_bin} --config=\${gnoppix-mail_config}"
 sig_stop="INT"
 extra_commands="reload"
 sig_reload="HUP"
-start_precmd="stalwart_precmd"
+start_precmd="gnoppix-mail_precmd"
 
-stalwart_precmd()
+gnoppix-mail_precmd()
 {
     # daemon(8) passes its environment through to the service
-    if [ -r "\${stalwart_envfile}" ]; then
+    if [ -r "\${gnoppix-mail_envfile}" ]; then
         set -a
-        . "\${stalwart_envfile}"
+        . "\${gnoppix-mail_envfile}"
         set +a
     fi
 
-    # Stalwart binds its listeners as root, then setuid()s to this account
-    export RUN_AS_USER="\${stalwart_runas_user}"
-    export RUN_AS_GROUP="\${stalwart_runas_group}"
+    # Gnoppix Mail binds its listeners as root, then setuid()s to this account
+    export RUN_AS_USER="\${gnoppix-mail_runas_user}"
+    export RUN_AS_GROUP="\${gnoppix-mail_runas_group}"
 
-    ulimit -n "\${stalwart_fdlimit}"
+    ulimit -n "\${gnoppix-mail_fdlimit}"
 }
 
 run_rc_command "\$1"
 EOF
-    chmod +x /usr/local/etc/rc.d/stalwart
+    chmod +x /usr/local/etc/rc.d/gnoppix-mail
     ensure mkdir -p /usr/local/etc/newsyslog.conf.d
-    cat > /usr/local/etc/newsyslog.conf.d/stalwart.conf <<EOF
-${_log_dir}/stalwart.log ${_user}:${_user} 640 4 * \$W0D0 JC /var/run/stalwart_daemon.pid 1
+    cat > /usr/local/etc/newsyslog.conf.d/gnoppix-mail.conf <<EOF
+${_log_dir}/gnoppix-mail.log ${_user}:${_user} 640 4 * \$W0D0 JC /var/run/gnoppix-mail_daemon.pid 1
 EOF
-    sysrc stalwart_enable=YES
-    service stalwart stop > /dev/null 2>&1 || true
-    service stalwart start
+    sysrc gnoppix-mail_enable=YES
+    service gnoppix-mail stop > /dev/null 2>&1 || true
+    service gnoppix-mail start
 }
 
 
