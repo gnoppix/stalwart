@@ -96,10 +96,8 @@ pub fn event_from_eas(ical: &mut ICalendar, update: &EventUpdate<'_>) -> Result<
             tz: Tz::UTC,
             tzid: None,
         })
-    } else if recurrence.is_some() {
-        Zone::decode(calendar.timezone.as_ref()).resolved(start)
     } else {
-        Zone::decode(calendar.timezone.as_ref())
+        Zone::decode(calendar.timezone.as_ref()).resolved(start)
     };
     let (start, end) = if all_day {
         let start = match calendar.start_time {

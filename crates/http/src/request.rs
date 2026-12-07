@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
 use crate::{
@@ -20,6 +20,7 @@ use crate::{
             token::TokenHandler,
         },
     },
+    branding::BrandingHandler,
     form::FormHandler,
     is_exchange_enabled,
     stream::InFlightStream,
@@ -75,6 +76,12 @@ use jmap::{
     websocket::upgrade::WebSocketUpgrade,
 };
 use jmap_proto::request::{Request, capability::Session};
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use scim::request::ScimRequestHandler;
+// SPDX-SnippetEnd
 use percent_encoding::percent_decode_str;
 use registry::schema::enums::Permission;
 use std::{str::FromStr, sync::Arc};
@@ -112,6 +119,11 @@ const UI_ASSET_PREFIX: &str = concat!(
 );
 
 const _: () = assert!(UI_ASSET_PREFIX.len() == "ui-".len() + 12);
+
+const UPLOAD_OWN_ACCOUNT_ONLY: &str = concat!(
+    "Files can only be uploaded to your own account. ",
+    "Upload to your account and use the returned blobId in the shared account."
+);
 
 pub trait ParseHttp: Sync + Send {
     fn parse_http_request(
@@ -286,7 +298,9 @@ impl ParseHttp for Server {
                             access_token.assert_allows_oauth_scopes(OAuthScopes::INTEROPERABLE)?;
 
                         if let Some(account_id) = path.next().and_then(|p| Id::from_str(p).ok()) {
-                            access_token.assert_is_member(account_id)?;
+                            access_token
+                                .assert_is_member(account_id)
+                                .map_err(|err| err.details(UPLOAD_OWN_ACCOUNT_ONLY))?;
 
                             return match fetch_body(
                                 &mut req,
@@ -600,6 +614,32 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            "scim" => {
+                let (_in_flight, access_token) = if req.authorization().is_some() {
+                    match self.authenticate_headers(&req, &session).await {
+                        Ok(auth) => (auth.in_flight, Some(auth.access_token)),
+                        Err(err) => {
+                            let response =
+                                scim::error::Error::from(err).into_response(session.session_id);
+                            return Ok(response);
+                        }
+                    }
+                } else if let Err(err) = self
+                    .is_http_anonymous_request_allowed(session.remote_ip)
+                    .await
+                {
+                    return Ok(scim::error::Error::from(err).into_response(session.session_id));
+                } else {
+                    (None, None)
+                };
+
+                return Ok(Box::pin(self.handle_scim_request(req, session, access_token)).await);
+            }
+            // SPDX-SnippetEnd
             "api" => {
                 // Allow CORS preflight requests
                 if req.method() == Method::OPTIONS {
@@ -644,7 +684,6 @@ impl ParseHttp for Server {
                     && req.method() == Method::GET
                     && path.next().unwrap_or_default() == "rsvp"
                 {
-
                     return Ok(HttpResponse::new(StatusCode::OK)
                         .with_content_type("text/html; charset=utf-8")
                         .with_header(CONTENT_ENCODING, "gzip")
@@ -738,6 +777,27 @@ impl ParseHttp for Server {
                         });
                 }
             }
+            "branding" if req.method() == Method::GET => {
+                self.is_http_anonymous_request_allowed(session.remote_ip)
+                    .await?;
+
+                match path.next() {
+                    None | Some("") => return self.handle_branding_request(&req).await,
+                    // SPDX-SnippetBegin
+                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+                    // SPDX-License-Identifier: LicenseRef-SEL
+                    #[cfg(feature = "enterprise")]
+                    Some("image") => {
+                        if let (Some(key), Some(field), Some(hash), None) =
+                            (path.next(), path.next(), path.next(), path.next())
+                        {
+                            return self.handle_branding_image(key, field, hash).await;
+                        }
+                    }
+                    // SPDX-SnippetEnd
+                    _ => (),
+                }
+            }
             "robots.txt" => {
                 // Limit anonymous requests
                 self.is_http_anonymous_request_allowed(session.remote_ip)
@@ -803,6 +863,17 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            "logo" if self.is_enterprise_edition() => {
+                self.is_http_anonymous_request_allowed(session.remote_ip)
+                    .await?;
+
+                return self.handle_logo_request(&req).await;
+            }
+            // SPDX-SnippetEnd
             "form" => {
                 if let Some(form) = &self.core.network.contact_form {
                     match *req.method() {
@@ -833,12 +904,7 @@ impl ParseHttp for Server {
             }
             external => {
                 #[cfg(feature = "exchange")]
-                if let Some(endpoint) = self.core.exchange.endpoint(external)
-                    && self
-                        .core
-                        .exchange
-                        .network_allowed(&session.remote_ip)
-                {
+                if let Some(endpoint) = self.core.exchange.endpoint(external) {
                     let HttpAuthenticated {
                         in_flight: _in_flight,
                         access_token,

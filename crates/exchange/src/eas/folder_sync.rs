@@ -355,7 +355,10 @@ fn wire_entry(entry: &FolderEntry) -> WireEntry {
             }
             Some(parent) => parent.eas_collection_id(),
         },
-        name: entry.name.clone(),
+        name: match entry.special {
+            Some(SpecialFolder::JunkEmail) => SpecialFolder::JunkEmail.display_name().into(),
+            _ => entry.name.clone(),
+        },
         folder_type: folder_type(entry),
     }
 }
@@ -474,3 +477,8 @@ impl WireEntry {
 fn status(status: FolderStatus) -> EasResponse {
     EasResponse::status(Command::FolderSync, status.into())
 }
+
+#[cfg(all(test, stalwart_tests))]
+#[rustfmt::skip]
+#[path = "../../../../../stalwart-tests/unit/exchange/src/eas/folder_sync/tests.rs"]
+mod tests;

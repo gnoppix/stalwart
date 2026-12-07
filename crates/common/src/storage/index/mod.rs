@@ -5,11 +5,13 @@
  */
 
 mod build;
+pub mod claim;
 pub mod object;
 pub mod presence;
 pub mod split;
 pub mod value;
 
+pub use claim::*;
 pub use object::*;
 pub use presence::*;
 pub use split::*;
@@ -117,7 +119,10 @@ impl<C: CurrentObject, N: SerializableObject> IntoOperations for ObjectIndexBuil
                 for (current, change) in current.index_values().zip(changes.index_values()) {
                     if current != change
                         || (self.pending_id.is_some()
-                            && matches!(change, IndexValue::ParentProperty { .. }))
+                            && matches!(
+                                change,
+                                IndexValue::ParentProperty { .. } | IndexValue::Claim(_)
+                            ))
                     {
                         merge_index(
                             batch,

@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
 use crate::Server;
@@ -10,6 +10,12 @@ use registry::{
     schema::{enums::StorageQuota, prelude::ObjectType},
     types::EnumImpl,
 };
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use registry::schema::enums::TenantStorageQuota;
+// SPDX-SnippetEnd
 use registry::schema::enums::TaskType;
 use std::sync::Arc;
 use store::{
@@ -22,7 +28,6 @@ pub mod archive;
 pub mod batch;
 pub mod blob;
 pub mod chunk;
-pub mod create_lock;
 pub mod dav;
 pub mod document;
 pub mod encryption;
@@ -36,6 +41,13 @@ pub mod transaction;
 #[derive(Debug, Clone)]
 pub struct ObjectQuota([u32; StorageQuota::COUNT]);
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone)]
+pub struct TenantQuota([u32; TenantStorageQuota::COUNT - 1]);
+// SPDX-SnippetEnd
 
 impl Server {
     #[inline(always)]
@@ -63,6 +75,21 @@ impl Server {
         &self.core.storage.memory
     }
 
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    #[inline(always)]
+    pub fn tracing_store(&self) -> &Store {
+        &self.core.storage.tracing
+    }
+
+    #[cfg(feature = "enterprise")]
+    #[inline(always)]
+    pub fn metrics_store(&self) -> &Store {
+        &self.core.storage.metrics
+    }
+    // SPDX-SnippetEnd
 
     #[inline(always)]
     pub fn get_directory(&self, id: &u32) -> Option<&Arc<Directory>> {
@@ -130,12 +157,5 @@ impl Server {
             .await
             .caused_by(trc::location!())
             .map(|_| (pending, due))
-    }
-
-    pub async fn logo_resource(
-        &self,
-        _: &str,
-    ) -> trc::Result<Option<crate::manager::application::Resource<bytes::Bytes>>> {
-        Ok(None)
     }
 }
