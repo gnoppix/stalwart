@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -34,16 +34,6 @@ pub struct EmailBrand<'x> {
 impl ResolvedBrand {
     pub async fn email<'x>(&'x self, lang: &'x str) -> EmailBrand<'x> {
         let texts = self.texts(lang);
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let (palette, logo) = (
-            self.style.palette.unwrap_or(DEFAULT_PALETTE),
-            self.email_logo(texts.display_name).await,
-        );
-        // SPDX-SnippetEnd
-        #[cfg(not(feature = "enterprise"))]
         let (palette, logo) = (DEFAULT_PALETTE, EmailLogo::BuiltIn);
 
         EmailBrand {
@@ -55,26 +45,6 @@ impl ResolvedBrand {
         }
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    async fn email_logo(&self, display_name: Option<&str>) -> EmailLogo {
-        if let Some(icon) = &self.style.icon
-            && let Some(icon) = icon.email_image().await
-        {
-            EmailLogo::Square(icon)
-        } else if let Some(logo) = &self.style.logo
-            && let Some(logo) = logo.email_image().await
-        {
-            EmailLogo::Wide(logo)
-        } else if self.style.icon.is_some() || self.style.logo.is_some() || display_name.is_some() {
-            EmailLogo::Text
-        } else {
-            EmailLogo::BuiltIn
-        }
-    }
-    // SPDX-SnippetEnd
 }
 
 impl<'x> EmailBrand<'x> {

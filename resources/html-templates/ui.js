@@ -203,7 +203,7 @@
         if (!brand.hidePoweredBy && typeof brand.poweredBy === 'string' && brand.poweredBy) {
             var powered = document.createElement('a');
             powered.className = 'powered-by';
-            powered.href = 'https://stalw.art';
+            powered.href = 'https://gnoppix.org';
             powered.target = '_blank';
             powered.rel = 'noopener noreferrer';
             renderPoweredBy(powered, brand.poweredBy);
@@ -213,7 +213,7 @@
     }
 
     function renderPoweredBy(link, text) {
-        var name = 'Stalwart';
+        var name = 'Gnoppix Mail';
         var at = text.indexOf(name);
         if (at < 0) {
             setText(link, text);
