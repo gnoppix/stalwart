@@ -630,6 +630,9 @@ impl EventType {
             b"task-manager.metadata-not-found" => EventType::TaskManager(TaskManagerEvent::MetadataNotFound),
             b"task-manager.scheduler-started" => EventType::TaskManager(TaskManagerEvent::SchedulerStarted),
             b"task-manager.manager-started" => EventType::TaskManager(TaskManagerEvent::ManagerStarted),
+            b"telemetry.alert-event" => EventType::Telemetry(TelemetryEvent::AlertEvent),
+            b"telemetry.alert-message" => EventType::Telemetry(TelemetryEvent::AlertMessage),
+            b"telemetry.alert-error" => EventType::Telemetry(TelemetryEvent::AlertError),
             b"telemetry.log-error" => EventType::Telemetry(TelemetryEvent::LogError),
             b"telemetry.webhook-error" => EventType::Telemetry(TelemetryEvent::WebhookError),
             b"telemetry.otel-exporter-error" => EventType::Telemetry(TelemetryEvent::OtelExporterError),
@@ -1437,6 +1440,9 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => {
                 "task-manager.manager-started"
             }
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => "telemetry.alert-event",
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => "telemetry.alert-message",
+            EventType::Telemetry(TelemetryEvent::AlertError) => "telemetry.alert-error",
             EventType::Telemetry(TelemetryEvent::LogError) => "telemetry.log-error",
             EventType::Telemetry(TelemetryEvent::WebhookError) => "telemetry.webhook-error",
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => {
@@ -2105,6 +2111,9 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound) => 129,
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => 134,
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => 351,
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => 531,
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => 349,
+            EventType::Telemetry(TelemetryEvent::AlertError) => 681,
             EventType::Telemetry(TelemetryEvent::LogError) => 518,
             EventType::Telemetry(TelemetryEvent::WebhookError) => 522,
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => 519,
@@ -2801,6 +2810,9 @@ impl EventType {
             129 => Some(EventType::TaskManager(TaskManagerEvent::MetadataNotFound)),
             134 => Some(EventType::TaskManager(TaskManagerEvent::SchedulerStarted)),
             351 => Some(EventType::TaskManager(TaskManagerEvent::ManagerStarted)),
+            531 => Some(EventType::Telemetry(TelemetryEvent::AlertEvent)),
+            349 => Some(EventType::Telemetry(TelemetryEvent::AlertMessage)),
+            681 => Some(EventType::Telemetry(TelemetryEvent::AlertError)),
             518 => Some(EventType::Telemetry(TelemetryEvent::LogError)),
             522 => Some(EventType::Telemetry(TelemetryEvent::WebhookError)),
             519 => Some(EventType::Telemetry(TelemetryEvent::OtelExporterError)),
@@ -3097,6 +3109,7 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::TaskExpired) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => Level::Info,
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => Level::Info,
             EventType::Telemetry(TelemetryEvent::MetricsCollected) => Level::Info,
             EventType::Tls(TlsEvent::Handshake) => Level::Info,
             EventType::Tls(TlsEvent::ExpiredCertificateRemoved) => Level::Info,
@@ -3188,6 +3201,8 @@ impl EventType {
             EventType::Store(StoreEvent::BlobMissingMarker) => Level::Warn,
             EventType::TaskManager(TaskManagerEvent::TaskFailed) => Level::Warn,
             EventType::TaskManager(TaskManagerEvent::TaskStalled) => Level::Warn,
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => Level::Warn,
+            EventType::Telemetry(TelemetryEvent::AlertError) => Level::Warn,
             EventType::Telemetry(TelemetryEvent::LogError) => Level::Warn,
             EventType::Telemetry(TelemetryEvent::WebhookError) => Level::Warn,
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => Level::Warn,
@@ -3975,6 +3990,9 @@ impl EventType {
             }
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => "Task scheduler started",
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => "Task manager started",
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => "Alert event triggered",
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => "Alert message sent",
+            EventType::Telemetry(TelemetryEvent::AlertError) => "Alert notification failed",
             EventType::Telemetry(TelemetryEvent::LogError) => "Log collector error",
             EventType::Telemetry(TelemetryEvent::WebhookError) => "Webhook collector error",
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => {
@@ -4863,6 +4881,10 @@ impl EventType {
             EventType::Store(StoreEvent::BlobRead) => "stalwart.store.blob_read",
             EventType::Store(StoreEvent::BlobWrite) => "stalwart.store.blob_write",
             EventType::Store(StoreEvent::BlobDelete) => "stalwart.store.blob_delete",
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => "stalwart.telemetry.alert_event",
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => {
+                "stalwart.telemetry.alert_message"
+            }
             EventType::TaskManager(TaskManagerEvent::TaskFailed) => {
                 "stalwart.task_manager.task_failed"
             }
@@ -5558,6 +5580,12 @@ impl EventType {
             EventType::Store(StoreEvent::BlobRead) => "stalwart_store_blob_read_total",
             EventType::Store(StoreEvent::BlobWrite) => "stalwart_store_blob_write_total",
             EventType::Store(StoreEvent::BlobDelete) => "stalwart_store_blob_delete_total",
+            EventType::Telemetry(TelemetryEvent::AlertEvent) => {
+                "stalwart_telemetry_alert_event_total"
+            }
+            EventType::Telemetry(TelemetryEvent::AlertMessage) => {
+                "stalwart_telemetry_alert_message_total"
+            }
             EventType::TaskManager(TaskManagerEvent::TaskFailed) => {
                 "stalwart_task_manager_task_failed_total"
             }
@@ -6218,6 +6246,9 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound),
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted),
             EventType::TaskManager(TaskManagerEvent::ManagerStarted),
+            EventType::Telemetry(TelemetryEvent::AlertEvent),
+            EventType::Telemetry(TelemetryEvent::AlertMessage),
+            EventType::Telemetry(TelemetryEvent::AlertError),
             EventType::Telemetry(TelemetryEvent::LogError),
             EventType::Telemetry(TelemetryEvent::WebhookError),
             EventType::Telemetry(TelemetryEvent::OtelExporterError),
@@ -6642,6 +6673,8 @@ impl MetricType {
             b"task-manager.task-expired" => MetricType::TaskManagerTaskExpired,
             b"task-manager.blob-not-found" => MetricType::TaskManagerBlobNotFound,
             b"task-manager.metadata-not-found" => MetricType::TaskManagerMetadataNotFound,
+            b"telemetry.alert-event" => MetricType::TelemetryAlertEvent,
+            b"telemetry.alert-message" => MetricType::TelemetryAlertMessage,
             b"telemetry.log-error" => MetricType::TelemetryLogError,
             b"telemetry.webhook-error" => MetricType::TelemetryWebhookError,
             b"telemetry.otel-exporter-error" => MetricType::TelemetryOtelExporterError,
@@ -7045,6 +7078,8 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => "task-manager.task-expired",
             MetricType::TaskManagerBlobNotFound => "task-manager.blob-not-found",
             MetricType::TaskManagerMetadataNotFound => "task-manager.metadata-not-found",
+            MetricType::TelemetryAlertEvent => "telemetry.alert-event",
+            MetricType::TelemetryAlertMessage => "telemetry.alert-message",
             MetricType::TelemetryLogError => "telemetry.log-error",
             MetricType::TelemetryWebhookError => "telemetry.webhook-error",
             MetricType::TelemetryOtelExporterError => "telemetry.otel-exporter-error",
@@ -7439,6 +7474,8 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => 384,
             MetricType::TaskManagerBlobNotFound => 312,
             MetricType::TaskManagerMetadataNotFound => 313,
+            MetricType::TelemetryAlertEvent => 322,
+            MetricType::TelemetryAlertMessage => 196,
             MetricType::TelemetryLogError => 314,
             MetricType::TelemetryWebhookError => 315,
             MetricType::TelemetryOtelExporterError => 316,
@@ -7831,6 +7868,8 @@ impl MetricType {
             384 => Some(MetricType::TaskManagerTaskExpired),
             312 => Some(MetricType::TaskManagerBlobNotFound),
             313 => Some(MetricType::TaskManagerMetadataNotFound),
+            322 => Some(MetricType::TelemetryAlertEvent),
+            196 => Some(MetricType::TelemetryAlertMessage),
             314 => Some(MetricType::TelemetryLogError),
             315 => Some(MetricType::TelemetryWebhookError),
             316 => Some(MetricType::TelemetryOtelExporterError),
@@ -8185,6 +8224,8 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => 652,
             MetricType::TaskManagerBlobNotFound => 125,
             MetricType::TaskManagerMetadataNotFound => 129,
+            MetricType::TelemetryAlertEvent => 531,
+            MetricType::TelemetryAlertMessage => 349,
             MetricType::TelemetryLogError => 518,
             MetricType::TelemetryWebhookError => 522,
             MetricType::TelemetryOtelExporterError => 519,
@@ -8599,6 +8640,8 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => "Task expired",
             MetricType::TaskManagerBlobNotFound => "Blob not found for task",
             MetricType::TaskManagerMetadataNotFound => "Metadata not found for task",
+            MetricType::TelemetryAlertEvent => "Alert event triggered",
+            MetricType::TelemetryAlertMessage => "Alert message sent",
             MetricType::TelemetryLogError => "Log collector error",
             MetricType::TelemetryWebhookError => "Webhook collector error",
             MetricType::TelemetryOtelExporterError => "OpenTelemetry exporter error",
@@ -8975,6 +9018,8 @@ impl MetricType {
             | MetricType::TelemetryJournalError
             | MetricType::TelemetryEventsDropped
             | MetricType::TlsHandshakeError => "count",
+            | MetricType::TelemetryAlertEvent
+            | MetricType::TelemetryAlertMessage => "count",
             MetricType::SearchIndexPendingEmail
             | MetricType::SearchIndexPendingCalendar
             | MetricType::SearchIndexPendingContacts
@@ -9566,6 +9611,8 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired,
             MetricType::TaskManagerBlobNotFound,
             MetricType::TaskManagerMetadataNotFound,
+            MetricType::TelemetryAlertEvent,
+            MetricType::TelemetryAlertMessage,
             MetricType::TelemetryLogError,
             MetricType::TelemetryWebhookError,
             MetricType::TelemetryOtelExporterError,

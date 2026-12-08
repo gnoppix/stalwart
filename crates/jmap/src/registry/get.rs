@@ -192,6 +192,9 @@ impl RegistryGet for Server {
             | ObjectType::DkimSignature
             | ObjectType::Domain
             | ObjectType::MaskedEmail => registry_object_get(get).await,
+            ObjectType::Alert
+            | ObjectType::MessagingGateway => registry_object_get(get).await,
+            // SPDX-SnippetEnd
             ObjectType::QueuedMessage => {
                 queued_message_get(get).await.map(|get| get.into_response())
             }

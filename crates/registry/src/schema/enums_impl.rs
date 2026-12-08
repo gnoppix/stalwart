@@ -9053,6 +9053,11 @@ impl EnumImpl for Permission {
             b"sysActionCreate" => Permission::SysActionCreate,
             b"sysAddressBookGet" => Permission::SysAddressBookGet,
             b"sysAddressBookUpdate" => Permission::SysAddressBookUpdate,
+            b"sysAlertGet" => Permission::SysAlertGet,
+            b"sysAlertCreate" => Permission::SysAlertCreate,
+            b"sysAlertUpdate" => Permission::SysAlertUpdate,
+            b"sysAlertDestroy" => Permission::SysAlertDestroy,
+            b"sysAlertQuery" => Permission::SysAlertQuery,
             b"sysAllowedIpGet" => Permission::SysAllowedIpGet,
             b"sysAllowedIpCreate" => Permission::SysAllowedIpCreate,
             b"sysAllowedIpUpdate" => Permission::SysAllowedIpUpdate,
@@ -9221,6 +9226,11 @@ impl EnumImpl for Permission {
             b"sysMemoryLookupKeyValueUpdate" => Permission::SysMemoryLookupKeyValueUpdate,
             b"sysMemoryLookupKeyValueDestroy" => Permission::SysMemoryLookupKeyValueDestroy,
             b"sysMemoryLookupKeyValueQuery" => Permission::SysMemoryLookupKeyValueQuery,
+            b"sysMessagingGatewayGet" => Permission::SysMessagingGatewayGet,
+            b"sysMessagingGatewayCreate" => Permission::SysMessagingGatewayCreate,
+            b"sysMessagingGatewayUpdate" => Permission::SysMessagingGatewayUpdate,
+            b"sysMessagingGatewayDestroy" => Permission::SysMessagingGatewayDestroy,
+            b"sysMessagingGatewayQuery" => Permission::SysMessagingGatewayQuery,
             b"sysMetadataGet" => Permission::SysMetadataGet,
             b"sysMetadataUpdate" => Permission::SysMetadataUpdate,
             b"sysMetricsGet" => Permission::SysMetricsGet,
@@ -9718,6 +9728,11 @@ impl EnumImpl for Permission {
             Permission::SysActionCreate => "sysActionCreate",
             Permission::SysAddressBookGet => "sysAddressBookGet",
             Permission::SysAddressBookUpdate => "sysAddressBookUpdate",
+            Permission::SysAlertGet => "sysAlertGet",
+            Permission::SysAlertCreate => "sysAlertCreate",
+            Permission::SysAlertUpdate => "sysAlertUpdate",
+            Permission::SysAlertDestroy => "sysAlertDestroy",
+            Permission::SysAlertQuery => "sysAlertQuery",
             Permission::SysAllowedIpGet => "sysAllowedIpGet",
             Permission::SysAllowedIpCreate => "sysAllowedIpCreate",
             Permission::SysAllowedIpUpdate => "sysAllowedIpUpdate",
@@ -9886,6 +9901,11 @@ impl EnumImpl for Permission {
             Permission::SysMemoryLookupKeyValueUpdate => "sysMemoryLookupKeyValueUpdate",
             Permission::SysMemoryLookupKeyValueDestroy => "sysMemoryLookupKeyValueDestroy",
             Permission::SysMemoryLookupKeyValueQuery => "sysMemoryLookupKeyValueQuery",
+            Permission::SysMessagingGatewayGet => "sysMessagingGatewayGet",
+            Permission::SysMessagingGatewayCreate => "sysMessagingGatewayCreate",
+            Permission::SysMessagingGatewayUpdate => "sysMessagingGatewayUpdate",
+            Permission::SysMessagingGatewayDestroy => "sysMessagingGatewayDestroy",
+            Permission::SysMessagingGatewayQuery => "sysMessagingGatewayQuery",
             Permission::SysMetadataGet => "sysMetadataGet",
             Permission::SysMetadataUpdate => "sysMetadataUpdate",
             Permission::SysMetricsGet => "sysMetricsGet",
@@ -10376,6 +10396,11 @@ impl EnumImpl for Permission {
             247 => Some(Permission::SysActionCreate),
             248 => Some(Permission::SysAddressBookGet),
             249 => Some(Permission::SysAddressBookUpdate),
+            255 => Some(Permission::SysAlertGet),
+            256 => Some(Permission::SysAlertCreate),
+            257 => Some(Permission::SysAlertUpdate),
+            258 => Some(Permission::SysAlertDestroy),
+            259 => Some(Permission::SysAlertQuery),
             260 => Some(Permission::SysAllowedIpGet),
             261 => Some(Permission::SysAllowedIpCreate),
             262 => Some(Permission::SysAllowedIpUpdate),
@@ -10544,6 +10569,11 @@ impl EnumImpl for Permission {
             409 => Some(Permission::SysMemoryLookupKeyValueUpdate),
             410 => Some(Permission::SysMemoryLookupKeyValueDestroy),
             411 => Some(Permission::SysMemoryLookupKeyValueQuery),
+            686 => Some(Permission::SysMessagingGatewayGet),
+            687 => Some(Permission::SysMessagingGatewayCreate),
+            688 => Some(Permission::SysMessagingGatewayUpdate),
+            689 => Some(Permission::SysMessagingGatewayDestroy),
+            690 => Some(Permission::SysMessagingGatewayQuery),
             412 => Some(Permission::SysMetadataGet),
             413 => Some(Permission::SysMetadataUpdate),
             416 => Some(Permission::SysMetricsGet),
@@ -11034,6 +11064,11 @@ impl Permission {
         Permission::SysActionCreate,
         Permission::SysAddressBookGet,
         Permission::SysAddressBookUpdate,
+        Permission::SysAlertGet,
+        Permission::SysAlertCreate,
+        Permission::SysAlertUpdate,
+        Permission::SysAlertDestroy,
+        Permission::SysAlertQuery,
         Permission::SysAllowedIpGet,
         Permission::SysAllowedIpCreate,
         Permission::SysAllowedIpUpdate,
@@ -11437,6 +11472,11 @@ impl Permission {
         Permission::SysSafeSenderQuery,
         Permission::SysBrandingGet,
         Permission::SysBrandingUpdate,
+        Permission::SysMessagingGatewayGet,
+        Permission::SysMessagingGatewayCreate,
+        Permission::SysMessagingGatewayUpdate,
+        Permission::SysMessagingGatewayDestroy,
+        Permission::SysMessagingGatewayQuery,
     ];
 }
 
@@ -17731,6 +17771,478 @@ impl serde::Serialize for Weekday {
 }
 
 impl<'de> serde::Deserialize<'de> for Weekday {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for AlertChannelType {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            AlertChannelType,
+            b"Disabled" => AlertChannelType::Disabled,
+            b"Email" => AlertChannelType::Email,
+            b"Sms" => AlertChannelType::Sms,
+            b"Telegram" => AlertChannelType::Telegram,
+            b"Matrix" => AlertChannelType::Matrix,
+            b"Webhook" => AlertChannelType::Webhook,
+            b"Ntfy" => AlertChannelType::Ntfy,
+            b"Gotify" => AlertChannelType::Gotify,
+            b"PagerDuty" => AlertChannelType::PagerDuty,
+            b"WhatsApp" => AlertChannelType::WhatsApp,
+            b"Slack" => AlertChannelType::Slack,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            AlertChannelType::Disabled => "Disabled",
+            AlertChannelType::Email => "Email",
+            AlertChannelType::Sms => "Sms",
+            AlertChannelType::Telegram => "Telegram",
+            AlertChannelType::Matrix => "Matrix",
+            AlertChannelType::Webhook => "Webhook",
+            AlertChannelType::Ntfy => "Ntfy",
+            AlertChannelType::Gotify => "Gotify",
+            AlertChannelType::PagerDuty => "PagerDuty",
+            AlertChannelType::WhatsApp => "WhatsApp",
+            AlertChannelType::Slack => "Slack",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(AlertChannelType::Disabled),
+            1 => Some(AlertChannelType::Email),
+            2 => Some(AlertChannelType::Sms),
+            3 => Some(AlertChannelType::Telegram),
+            4 => Some(AlertChannelType::Matrix),
+            5 => Some(AlertChannelType::Webhook),
+            6 => Some(AlertChannelType::Ntfy),
+            7 => Some(AlertChannelType::Gotify),
+            8 => Some(AlertChannelType::PagerDuty),
+            9 => Some(AlertChannelType::WhatsApp),
+            10 => Some(AlertChannelType::Slack),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 11;
+}
+
+impl serde::Serialize for AlertChannelType {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AlertChannelType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for AlertEventType {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            AlertEventType,
+            b"Disabled" => AlertEventType::Disabled,
+            b"Enabled" => AlertEventType::Enabled,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            AlertEventType::Disabled => "Disabled",
+            AlertEventType::Enabled => "Enabled",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(AlertEventType::Disabled),
+            1 => Some(AlertEventType::Enabled),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 2;
+}
+
+impl serde::Serialize for AlertEventType {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AlertEventType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for AlertSeverity {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            AlertSeverity,
+            b"info" => AlertSeverity::Info,
+            b"warning" => AlertSeverity::Warning,
+            b"error" => AlertSeverity::Error,
+            b"critical" => AlertSeverity::Critical,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            AlertSeverity::Info => "info",
+            AlertSeverity::Warning => "warning",
+            AlertSeverity::Error => "error",
+            AlertSeverity::Critical => "critical",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(AlertSeverity::Info),
+            1 => Some(AlertSeverity::Warning),
+            2 => Some(AlertSeverity::Error),
+            3 => Some(AlertSeverity::Critical),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 4;
+}
+
+impl serde::Serialize for AlertSeverity {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AlertSeverity {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for AlertWebhookFormat {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            AlertWebhookFormat,
+            b"slack" => AlertWebhookFormat::Slack,
+            b"discord" => AlertWebhookFormat::Discord,
+            b"teams" => AlertWebhookFormat::Teams,
+            b"googleChat" => AlertWebhookFormat::GoogleChat,
+            b"json" => AlertWebhookFormat::Json,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            AlertWebhookFormat::Slack => "slack",
+            AlertWebhookFormat::Discord => "discord",
+            AlertWebhookFormat::Teams => "teams",
+            AlertWebhookFormat::GoogleChat => "googleChat",
+            AlertWebhookFormat::Json => "json",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(AlertWebhookFormat::Slack),
+            1 => Some(AlertWebhookFormat::Discord),
+            2 => Some(AlertWebhookFormat::Teams),
+            3 => Some(AlertWebhookFormat::GoogleChat),
+            4 => Some(AlertWebhookFormat::Json),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 5;
+}
+
+impl serde::Serialize for AlertWebhookFormat {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for AlertWebhookFormat {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for HttpSmsEncoding {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            HttpSmsEncoding,
+            b"form" => HttpSmsEncoding::Form,
+            b"json" => HttpSmsEncoding::Json,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            HttpSmsEncoding::Form => "form",
+            HttpSmsEncoding::Json => "json",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(HttpSmsEncoding::Form),
+            1 => Some(HttpSmsEncoding::Json),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 2;
+}
+
+impl serde::Serialize for HttpSmsEncoding {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for HttpSmsEncoding {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for MessagingGatewayType {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            MessagingGatewayType,
+            b"Twilio" => MessagingGatewayType::Twilio,
+            b"Http" => MessagingGatewayType::Http,
+            b"Telegram" => MessagingGatewayType::Telegram,
+            b"Matrix" => MessagingGatewayType::Matrix,
+            b"WhatsApp" => MessagingGatewayType::WhatsApp,
+            b"Slack" => MessagingGatewayType::Slack,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            MessagingGatewayType::Twilio => "Twilio",
+            MessagingGatewayType::Http => "Http",
+            MessagingGatewayType::Telegram => "Telegram",
+            MessagingGatewayType::Matrix => "Matrix",
+            MessagingGatewayType::WhatsApp => "WhatsApp",
+            MessagingGatewayType::Slack => "Slack",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(MessagingGatewayType::Twilio),
+            1 => Some(MessagingGatewayType::Http),
+            2 => Some(MessagingGatewayType::Telegram),
+            3 => Some(MessagingGatewayType::Matrix),
+            4 => Some(MessagingGatewayType::WhatsApp),
+            5 => Some(MessagingGatewayType::Slack),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 6;
+}
+
+impl serde::Serialize for MessagingGatewayType {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for MessagingGatewayType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+impl EnumImpl for PagerDutyRegion {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            PagerDutyRegion,
+            b"us" => PagerDutyRegion::Us,
+            b"eu" => PagerDutyRegion::Eu,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            PagerDutyRegion::Us => "us",
+            PagerDutyRegion::Eu => "eu",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(PagerDutyRegion::Us),
+            1 => Some(PagerDutyRegion::Eu),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 2;
+}
+
+impl serde::Serialize for PagerDutyRegion {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for PagerDutyRegion {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let s = Cow::<str>::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
+    }
+}
+
+        // SPDX-SnippetEnd
+
+impl EnumImpl for TwilioWhatsAppType {
+    fn parse(value: &str) -> Option<Self> {
+        hashify::map! {
+            value.as_bytes(),
+            TwilioWhatsAppType,
+            b"Disabled" => TwilioWhatsAppType::Disabled,
+            b"Enabled" => TwilioWhatsAppType::Enabled,
+        }
+        .copied()
+    }
+
+    fn as_str(&self) -> &'static str {
+        match self {
+            TwilioWhatsAppType::Disabled => "Disabled",
+            TwilioWhatsAppType::Enabled => "Enabled",
+        }
+    }
+
+    fn to_id(&self) -> u16 {
+        *self as u16
+    }
+
+    fn from_id(id: u16) -> Option<Self> {
+        match id {
+            0 => Some(TwilioWhatsAppType::Disabled),
+            1 => Some(TwilioWhatsAppType::Enabled),
+            _ => None,
+        }
+    }
+
+    const COUNT: usize = 2;
+}
+
+impl serde::Serialize for TwilioWhatsAppType {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for TwilioWhatsAppType {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,

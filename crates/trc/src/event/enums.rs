@@ -888,6 +888,13 @@ pub enum TaskManagerEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum TelemetryEvent {
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    AlertEvent = 531,
+    AlertMessage = 349,
+    AlertError = 681,
+    // SPDX-SnippetEnd
     LogError = 518,
     WebhookError = 522,
     OtelExporterError = 519,
@@ -1323,6 +1330,12 @@ pub enum MetricType {
     TaskManagerTaskExpired = 384,
     TaskManagerBlobNotFound = 312,
     TaskManagerMetadataNotFound = 313,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    TelemetryAlertEvent = 322,
+    TelemetryAlertMessage = 196,
+    // SPDX-SnippetEnd
     TelemetryLogError = 314,
     TelemetryWebhookError = 315,
     TelemetryOtelExporterError = 316,

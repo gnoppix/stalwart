@@ -66,6 +66,7 @@ impl Core {
             imap: ImapConfig::parse(bp).await,
             oauth: OAuthConfig::parse(bp).await,
             metrics: Metrics::parse(bp).await,
+            metrics_alerts: crate::alerts::parse(bp).await,
             spam: SpamFilterConfig::parse(bp).await,
             email,
             groupware: GroupwareConfig::parse(bp).await,

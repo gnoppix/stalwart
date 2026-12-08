@@ -63,8 +63,9 @@ use registry::{
         prelude::{OBJ_FILTER_ACCOUNT, OBJ_SINGLETON, Object, ObjectInner, ObjectType, Property},
         structs::{
             Account, Branding, Certificate, Directory, DkimSignature, DnsManagement, DnsServer,
-            Domain, ExternalPublicKey, KeySource, MtaRoute, PublicKey, Role, SymmetricKey, Task,
-            TaskDnsManagement, TaskExternalPublicKeyMaintenance, TaskStatus, UserAccount,
+            Domain, ExternalPublicKey, KeySource, MessagingGateway, MtaRoute, PublicKey, Role,
+            SymmetricKey, Task, TaskDnsManagement, TaskExternalPublicKeyMaintenance, TaskStatus,
+            UserAccount,
         },
     },
     types::{id::ObjectId, map::Map},
@@ -344,6 +345,18 @@ async fn registry_object_set(
                 )
                 .await?
                 .map(|()| ObjectResponse::default())
+            }
+            ObjectInner::Alert(alert) => {
+                super::mapping::alert::validate_alert(server, alert).await?
+            }
+            ObjectInner::MessagingGateway(gateway) => {
+                match (modification.id(), modification.as_messaging_gateway()) {
+                    (Some(id), Some(old)) => {
+                        super::mapping::alert::validate_messaging_gateway(server, id, gateway, old)
+                            .await?
+                    }
+                    _ => Ok(ObjectResponse::default()),
+                }
             }
             ObjectInner::Directory(directory) => match directory.as_ref() {
                 Directory::Ldap(ldap) => validate_tls_settings(&ldap.tls_settings).await,
@@ -874,6 +887,8 @@ impl RegistrySet for Server {
             | ObjectType::Role
             | ObjectType::Domain
             | ObjectType::MaskedEmail => registry_object_set(set).await,
+            ObjectType::Alert
+            | ObjectType::MessagingGateway => registry_object_set(set).await,
             ObjectType::ArfExternalReport
             | ObjectType::DmarcExternalReport
             | ObjectType::TlsExternalReport
@@ -1091,6 +1106,16 @@ impl Modification {
             Modification::Create { .. } => None,
             Modification::Update { object, .. } => match &object.inner {
                 ObjectInner::Domain(domain) => Some(domain),
+                _ => None,
+            },
+        }
+    }
+
+    fn as_messaging_gateway(&self) -> Option<&MessagingGateway> {
+        match self {
+            Modification::Create { .. } => None,
+            Modification::Update { object, .. } => match &object.inner {
+                ObjectInner::MessagingGateway(gateway) => Some(gateway),
                 _ => None,
             },
         }

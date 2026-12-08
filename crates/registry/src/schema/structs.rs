@@ -6095,3 +6095,287 @@ pub struct WorkingHoursSlot {
 pub struct ZenohCoordinator {
     pub config: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Alert {
+    pub condition: Expression,
+    pub channel: AlertChannel,
+    #[serde(rename = "eventAlert")]
+    pub event_alert: AlertEvent,
+    pub enable: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "@type")]
+pub enum AlertChannel {
+    Disabled,
+    Email(AlertEmailProperties),
+    Sms(AlertSmsProperties),
+    Telegram(AlertTelegramProperties),
+    Matrix(AlertMatrixProperties),
+    Webhook(AlertWebhookProperties),
+    Ntfy(AlertNtfyProperties),
+    Gotify(AlertGotifyProperties),
+    PagerDuty(AlertPagerDutyProperties),
+    WhatsApp(AlertWhatsAppProperties),
+    Slack(AlertSlackProperties),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertEmailProperties {
+    pub body: String,
+    #[serde(rename = "fromAddress")]
+    pub from_address: String,
+    #[serde(rename = "fromName")]
+    pub from_name: Option<String>,
+    pub subject: String,
+    pub to: Map<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "@type")]
+pub enum AlertEvent {
+    Disabled,
+    Enabled(AlertEventProperties),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertEventProperties {
+    #[serde(rename = "eventMessage")]
+    pub event_message: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertGotifyProperties {
+    pub url: String,
+    #[serde(rename = "appToken")]
+    pub app_token: SecretKey,
+    pub severity: AlertSeverity,
+    pub title: Option<String>,
+    pub message: String,
+    pub timeout: Duration,
+    #[serde(rename = "allowInvalidCerts")]
+    pub allow_invalid_certs: bool,
+    #[serde(rename = "httpAuth")]
+    pub http_auth: HttpAuth,
+    #[serde(rename = "httpHeaders")]
+    pub http_headers: VecMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertMatrixProperties {
+    #[serde(rename = "gatewayId")]
+    pub gateway_id: Id,
+    #[serde(rename = "roomIds")]
+    pub room_ids: Map<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertNtfyProperties {
+    pub url: String,
+    pub topic: String,
+    pub severity: AlertSeverity,
+    pub title: Option<String>,
+    pub message: String,
+    pub timeout: Duration,
+    #[serde(rename = "allowInvalidCerts")]
+    pub allow_invalid_certs: bool,
+    #[serde(rename = "httpAuth")]
+    pub http_auth: HttpAuth,
+    #[serde(rename = "httpHeaders")]
+    pub http_headers: VecMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertPagerDutyProperties {
+    #[serde(rename = "routingKey")]
+    pub routing_key: SecretKey,
+    pub region: PagerDutyRegion,
+    pub severity: AlertSeverity,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertSlackProperties {
+    #[serde(rename = "gatewayId")]
+    pub gateway_id: Id,
+    #[serde(rename = "channelIds")]
+    pub channel_ids: Map<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertSmsProperties {
+    #[serde(rename = "gatewayId")]
+    pub gateway_id: Id,
+    pub to: Map<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertTelegramProperties {
+    #[serde(rename = "gatewayId")]
+    pub gateway_id: Id,
+    #[serde(rename = "chatIds")]
+    pub chat_ids: Map<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertWebhookProperties {
+    pub url: String,
+    pub format: AlertWebhookFormat,
+    #[serde(rename = "signatureKey")]
+    pub signature_key: SecretKeyOptional,
+    pub title: Option<String>,
+    pub message: String,
+    pub timeout: Duration,
+    #[serde(rename = "allowInvalidCerts")]
+    pub allow_invalid_certs: bool,
+    #[serde(rename = "httpAuth")]
+    pub http_auth: HttpAuth,
+    #[serde(rename = "httpHeaders")]
+    pub http_headers: VecMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlertWhatsAppProperties {
+    #[serde(rename = "gatewayId")]
+    pub gateway_id: Id,
+    pub to: Map<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "@type")]
+pub enum MessagingGateway {
+    Twilio(MessagingGatewayTwilio),
+    Http(MessagingGatewayHttp),
+    Telegram(MessagingGatewayTelegram),
+    Matrix(MessagingGatewayMatrix),
+    WhatsApp(MessagingGatewayWhatsApp),
+    Slack(MessagingGatewaySlack),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewayHttp {
+    pub url: String,
+    pub encoding: HttpSmsEncoding,
+    #[serde(rename = "bodyTemplate")]
+    pub body_template: String,
+    pub sender: Option<String>,
+    pub timeout: Duration,
+    #[serde(rename = "allowInvalidCerts")]
+    pub allow_invalid_certs: bool,
+    #[serde(rename = "httpAuth")]
+    pub http_auth: HttpAuth,
+    #[serde(rename = "httpHeaders")]
+    pub http_headers: VecMap<String, String>,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewayMatrix {
+    #[serde(rename = "homeserverUrl")]
+    pub homeserver_url: String,
+    #[serde(rename = "accessToken")]
+    pub access_token: SecretKey,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewaySlack {
+    #[serde(rename = "botToken")]
+    pub bot_token: SecretKey,
+    #[serde(rename = "apiUrl")]
+    pub api_url: String,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewayTelegram {
+    #[serde(rename = "botToken")]
+    pub bot_token: SecretKey,
+    #[serde(rename = "apiUrl")]
+    pub api_url: String,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewayTwilio {
+    #[serde(rename = "accountSid")]
+    pub account_sid: String,
+    #[serde(rename = "authToken")]
+    pub auth_token: SecretKey,
+    pub sender: Option<String>,
+    #[serde(rename = "whatsApp")]
+    pub whats_app: TwilioWhatsApp,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MessagingGatewayWhatsApp {
+    #[serde(rename = "phoneNumberId")]
+    pub phone_number_id: String,
+    #[serde(rename = "accessToken")]
+    pub access_token: SecretKey,
+    #[serde(rename = "templateName")]
+    pub template_name: String,
+    #[serde(rename = "templateLanguage")]
+    pub template_language: String,
+    #[serde(rename = "apiUrl")]
+    pub api_url: String,
+    pub description: String,
+    pub enable: bool,
+    #[serde(rename = "rateLimit")]
+    pub rate_limit: Option<Rate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "@type")]
+pub enum TwilioWhatsApp {
+    Disabled,
+    Enabled(TwilioWhatsAppProperties),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TwilioWhatsAppProperties {
+    pub sender: String,
+    #[serde(rename = "contentSid")]
+    pub content_sid: String,
+}

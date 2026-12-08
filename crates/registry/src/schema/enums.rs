@@ -2076,6 +2076,12 @@ pub enum Permission {
     SysActionCreate = 247,
     SysAddressBookGet = 248,
     SysAddressBookUpdate = 249,
+    SysAlertGet = 255,
+    SysAlertCreate = 256,
+    SysAlertUpdate = 257,
+    SysAlertDestroy = 258,
+    SysAlertQuery = 259,
+    // SPDX-SnippetEnd
     SysAllowedIpGet = 260,
     SysAllowedIpCreate = 261,
     SysAllowedIpUpdate = 262,
@@ -2244,6 +2250,12 @@ pub enum Permission {
     SysMemoryLookupKeyValueUpdate = 409,
     SysMemoryLookupKeyValueDestroy = 410,
     SysMemoryLookupKeyValueQuery = 411,
+    SysMessagingGatewayGet = 686,
+    SysMessagingGatewayCreate = 687,
+    SysMessagingGatewayUpdate = 688,
+    SysMessagingGatewayDestroy = 689,
+    SysMessagingGatewayQuery = 690,
+    // SPDX-SnippetEnd
     SysMetadataGet = 412,
     SysMetadataUpdate = 413,
     SysMetricsGet = 416,
@@ -4430,3 +4442,85 @@ pub static MTA_VERIFY_CONSTANT: &[ExpressionConstant] = &[
     ExpressionConstant::Strict,
     ExpressionConstant::Disable,
 ];
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertChannelType {
+    #[default]
+    Disabled = 0,
+    Email = 1,
+    Sms = 2,
+    Telegram = 3,
+    Matrix = 4,
+    Webhook = 5,
+    Ntfy = 6,
+    Gotify = 7,
+    PagerDuty = 8,
+    WhatsApp = 9,
+    Slack = 10,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertEventType {
+    #[default]
+    Disabled = 0,
+    Enabled = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertSeverity {
+    #[default]
+    Info = 0,
+    Warning = 1,
+    Error = 2,
+    Critical = 3,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertWebhookFormat {
+    #[default]
+    Slack = 0,
+    Discord = 1,
+    Teams = 2,
+    GoogleChat = 3,
+    Json = 4,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum HttpSmsEncoding {
+    #[default]
+    Form = 0,
+    Json = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum MessagingGatewayType {
+    #[default]
+    Twilio = 0,
+    Http = 1,
+    Telegram = 2,
+    Matrix = 3,
+    WhatsApp = 4,
+    Slack = 5,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum PagerDutyRegion {
+    #[default]
+    Us = 0,
+    Eu = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TwilioWhatsAppType {
+    #[default]
+    Disabled = 0,
+    Enabled = 1,
+}

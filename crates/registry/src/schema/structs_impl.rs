@@ -38,6 +38,1749 @@ impl ObjectImpl for Account {
         }
     }
 }
+impl IntoValue for TwilioWhatsAppProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(4);
+        map.insert_unchecked(Property::Sender, self.sender.into_value_with(opts));
+        map.insert_unchecked(Property::ContentSid, self.content_sid.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl TwilioWhatsAppProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.sender;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Sender));
+        }
+        let value = &self.content_sid;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::ContentSid));
+        }
+        if value.len() > 34 {
+            errors.push(ValidationError::max_length(Property::ContentSid, 34));
+        }
+        errors.len() == neb
+    }
+}
+impl TwilioWhatsApp {
+    pub fn object_type(&self) -> TwilioWhatsAppType {
+        match self {
+            TwilioWhatsApp::Disabled => TwilioWhatsAppType::Disabled,
+            TwilioWhatsApp::Enabled(_) => TwilioWhatsAppType::Enabled,
+        }
+    }
+}
+impl RegistryJsonPatch for TwilioWhatsApp {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                TwilioWhatsAppType::Disabled => *self = TwilioWhatsApp::Disabled,
+                TwilioWhatsAppType::Enabled => *self = TwilioWhatsApp::Enabled(Default::default()),
+            }
+        }
+        match self {
+            TwilioWhatsApp::Disabled => pointer.assert_eof(),
+            TwilioWhatsApp::Enabled(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+impl IntoValue for TwilioWhatsApp {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            TwilioWhatsApp::Disabled => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Disabled".into()));
+                JmapValue::Object(obj)
+            }
+            TwilioWhatsApp::Enabled(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Enabled".into()));
+                obj
+            }
+        }
+    }
+}
+impl Default for TwilioWhatsApp {
+    fn default() -> Self {
+        TwilioWhatsApp::Disabled
+    }
+}
+impl TwilioWhatsApp {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            TwilioWhatsApp::Disabled => true,
+            TwilioWhatsApp::Enabled(inner) => inner.validate(errors),
+        }
+    }
+}
+impl IntoValue for MessagingGatewayWhatsApp {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(10);
+        map.insert_unchecked(
+            Property::PhoneNumberId,
+            self.phone_number_id.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::AccessToken,
+            self.access_token.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::TemplateName,
+            self.template_name.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::TemplateLanguage,
+            self.template_language.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::ApiUrl, self.api_url.into_value_with(opts));
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for MessagingGatewayWhatsApp {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.enable {
+            bitmap |= 1 << 0;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 8, 2, bitmap);
+        self.phone_number_id.pickle(out);
+        self.access_token.pickle(out);
+        self.template_name.pickle(out);
+        self.template_language.pickle(out);
+        self.api_url.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: String = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            "en_US".to_string()
+        };
+        let field4: String = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            "https://graph.facebook.com".to_string()
+        };
+        let field5: String = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field6: bool = if block.has(6) { block.flag(0) } else { true };
+        let field7: Option<Rate> = if block.has(7) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            phone_number_id: field0,
+            access_token: field1,
+            template_name: field2,
+            template_language: field3,
+            api_url: field4,
+            description: field5,
+            enable: field6,
+            rate_limit: field7,
+        })
+    }
+}
+impl MessagingGatewayWhatsApp {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.phone_number_id;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::PhoneNumberId));
+        }
+        let value = &self.access_token;
+        value.validate(errors);
+        let value = &self.template_name;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::TemplateName));
+        }
+        if value.len() > 512 {
+            errors.push(ValidationError::max_length(Property::TemplateName, 512));
+        }
+        let value = &self.template_language;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::TemplateLanguage));
+        }
+        if value.len() > 16 {
+            errors.push(ValidationError::max_length(Property::TemplateLanguage, 16));
+        }
+        let value = &self.api_url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::ApiUrl));
+        }
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.access_token.external_source() {
+            errors.push(ValidationError::invalid(Property::AccessToken, source));
+        }
+    }
+}
+impl IntoValue for MessagingGatewayTwilio {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(9);
+        map.insert_unchecked(Property::AccountSid, self.account_sid.into_value_with(opts));
+        map.insert_unchecked(Property::AuthToken, self.auth_token.into_value_with(opts));
+        map.insert_unchecked(Property::Sender, self.sender.into_value_with(opts));
+        map.insert_unchecked(Property::WhatsApp, self.whats_app.into_value_with(opts));
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for MessagingGatewayTwilio {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.sender.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.enable {
+            bitmap |= 1 << 1;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 2;
+        }
+        let block = crate::pickle::begin_block(out, 7, 3, bitmap);
+        self.account_sid.pickle(out);
+        self.auth_token.pickle(out);
+        if let Some(value) = &self.sender {
+            value.pickle(out);
+        }
+        self.whats_app.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: Option<String> = if block.has(2) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field3: TwilioWhatsApp = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            TwilioWhatsApp::Disabled
+        };
+        let field4: String = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field5: bool = if block.has(5) { block.flag(1) } else { true };
+        let field6: Option<Rate> = if block.has(6) {
+            if block.flag(2) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            account_sid: field0,
+            auth_token: field1,
+            sender: field2,
+            whats_app: field3,
+            description: field4,
+            enable: field5,
+            rate_limit: field6,
+        })
+    }
+}
+impl MessagingGatewayTwilio {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.account_sid;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::AccountSid));
+        }
+        let value = &self.auth_token;
+        value.validate(errors);
+        if let Some(value) = &self.sender {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Sender));
+            }
+        }
+        let value = &self.whats_app;
+        value.validate(errors);
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.auth_token.external_source() {
+            errors.push(ValidationError::invalid(Property::AuthToken, source));
+        }
+    }
+}
+impl IntoValue for MessagingGatewayTelegram {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(Property::BotToken, self.bot_token.into_value_with(opts));
+        map.insert_unchecked(Property::ApiUrl, self.api_url.into_value_with(opts));
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for MessagingGatewayTelegram {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.enable {
+            bitmap |= 1 << 0;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 5, 2, bitmap);
+        self.bot_token.pickle(out);
+        self.api_url.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: SecretKey = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            "https://api.telegram.org".to_string()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: bool = if block.has(3) { block.flag(0) } else { true };
+        let field4: Option<Rate> = if block.has(4) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            bot_token: field0,
+            api_url: field1,
+            description: field2,
+            enable: field3,
+            rate_limit: field4,
+        })
+    }
+}
+impl MessagingGatewayTelegram {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.bot_token;
+        value.validate(errors);
+        let value = &self.api_url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::ApiUrl));
+        }
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.bot_token.external_source() {
+            errors.push(ValidationError::invalid(Property::BotToken, source));
+        }
+    }
+}
+impl IntoValue for MessagingGatewaySlack {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(Property::BotToken, self.bot_token.into_value_with(opts));
+        map.insert_unchecked(Property::ApiUrl, self.api_url.into_value_with(opts));
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for MessagingGatewaySlack {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.enable {
+            bitmap |= 1 << 0;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 5, 2, bitmap);
+        self.bot_token.pickle(out);
+        self.api_url.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: SecretKey = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            "https://slack.com/api".to_string()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: bool = if block.has(3) { block.flag(0) } else { true };
+        let field4: Option<Rate> = if block.has(4) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            bot_token: field0,
+            api_url: field1,
+            description: field2,
+            enable: field3,
+            rate_limit: field4,
+        })
+    }
+}
+impl MessagingGatewaySlack {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.bot_token;
+        value.validate(errors);
+        let value = &self.api_url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::ApiUrl));
+        }
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.bot_token.external_source() {
+            errors.push(ValidationError::invalid(Property::BotToken, source));
+        }
+    }
+}
+impl IntoValue for MessagingGatewayMatrix {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(
+            Property::HomeserverUrl,
+            self.homeserver_url.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::AccessToken,
+            self.access_token.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for MessagingGatewayMatrix {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.enable {
+            bitmap |= 1 << 0;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 5, 2, bitmap);
+        self.homeserver_url.pickle(out);
+        self.access_token.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: bool = if block.has(3) { block.flag(0) } else { true };
+        let field4: Option<Rate> = if block.has(4) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            homeserver_url: field0,
+            access_token: field1,
+            description: field2,
+            enable: field3,
+            rate_limit: field4,
+        })
+    }
+}
+impl MessagingGatewayMatrix {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.homeserver_url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::HomeserverUrl));
+        }
+        let value = &self.access_token;
+        value.validate(errors);
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.access_token.external_source() {
+            errors.push(ValidationError::invalid(Property::AccessToken, source));
+        }
+    }
+}
+impl IntoValue for MessagingGatewayHttp {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(13);
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::Encoding, self.encoding.into_value_with(opts));
+        map.insert_unchecked(
+            Property::BodyTemplate,
+            self.body_template.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Sender, self.sender.into_value_with(opts));
+        map.insert_unchecked(Property::Timeout, self.timeout.into_value_with(opts));
+        map.insert_unchecked(
+            Property::AllowInvalidCerts,
+            self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::HttpAuth, self.http_auth.into_value_with(opts));
+        map.insert_unchecked(
+            Property::HttpHeaders,
+            self.http_headers.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::Description,
+            self.description.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        map.insert_unchecked(Property::RateLimit, self.rate_limit.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl MessagingGatewayHttp {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Url));
+        }
+        let value = &self.body_template;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::BodyTemplate));
+        }
+        if let Some(value) = &self.sender {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Sender));
+            }
+        }
+        let value = &self.http_auth;
+        value.validate(errors);
+        let value = &self.http_headers;
+        for value in value.values() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::HttpHeaders));
+            }
+        }
+        let value = &self.description;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Description));
+        }
+        if let Some(value) = &self.rate_limit {
+            value.validate(errors);
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        self.http_auth.validate_inline_secrets(errors);
+    }
+}
+impl MessagingGateway {
+    pub fn object_type(&self) -> MessagingGatewayType {
+        match self {
+            MessagingGateway::Twilio(_) => MessagingGatewayType::Twilio,
+            MessagingGateway::Http(_) => MessagingGatewayType::Http,
+            MessagingGateway::Telegram(_) => MessagingGatewayType::Telegram,
+            MessagingGateway::Matrix(_) => MessagingGatewayType::Matrix,
+            MessagingGateway::WhatsApp(_) => MessagingGatewayType::WhatsApp,
+            MessagingGateway::Slack(_) => MessagingGatewayType::Slack,
+        }
+    }
+}
+impl RegistryJsonPatch for MessagingGateway {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                MessagingGatewayType::Twilio => {
+                    *self = MessagingGateway::Twilio(Default::default())
+                }
+                MessagingGatewayType::Http => *self = MessagingGateway::Http(Default::default()),
+                MessagingGatewayType::Telegram => {
+                    *self = MessagingGateway::Telegram(Default::default())
+                }
+                MessagingGatewayType::Matrix => {
+                    *self = MessagingGateway::Matrix(Default::default())
+                }
+                MessagingGatewayType::WhatsApp => {
+                    *self = MessagingGateway::WhatsApp(Default::default())
+                }
+                MessagingGatewayType::Slack => *self = MessagingGateway::Slack(Default::default()),
+            }
+        }
+        match self {
+            MessagingGateway::Twilio(inner) => inner.patch(pointer, value),
+            MessagingGateway::Http(inner) => inner.patch(pointer, value),
+            MessagingGateway::Telegram(inner) => inner.patch(pointer, value),
+            MessagingGateway::Matrix(inner) => inner.patch(pointer, value),
+            MessagingGateway::WhatsApp(inner) => inner.patch(pointer, value),
+            MessagingGateway::Slack(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+impl IntoValue for MessagingGateway {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            MessagingGateway::Twilio(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Twilio".into()));
+                obj
+            }
+            MessagingGateway::Http(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Http".into()));
+                obj
+            }
+            MessagingGateway::Telegram(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Telegram".into()));
+                obj
+            }
+            MessagingGateway::Matrix(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Matrix".into()));
+                obj
+            }
+            MessagingGateway::WhatsApp(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("WhatsApp".into()));
+                obj
+            }
+            MessagingGateway::Slack(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Slack".into()));
+                obj
+            }
+        }
+    }
+}
+impl Default for MessagingGateway {
+    fn default() -> Self {
+        MessagingGateway::Twilio(Default::default())
+    }
+}
+impl IntoValue for AlertWhatsAppProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::GatewayId, self.gateway_id.into_value_with(opts));
+        map.insert_unchecked(Property::To, self.to.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertWhatsAppProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.gateway_id;
+        if !value.is_valid() {
+            errors.push(ValidationError::required(Property::GatewayId));
+        }
+        let value = &self.to;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::To));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::To, 1));
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::To, 20));
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 1024 {
+            errors.push(ValidationError::max_length(Property::Message, 1024));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(ObjectType::MessagingGateway, self.gateway_id.into(), None);
+    }
+}
+impl IntoValue for AlertWebhookProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(11);
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::Format, self.format.into_value_with(opts));
+        map.insert_unchecked(
+            Property::SignatureKey,
+            self.signature_key.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Title, self.title.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        map.insert_unchecked(Property::Timeout, self.timeout.into_value_with(opts));
+        map.insert_unchecked(
+            Property::AllowInvalidCerts,
+            self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::HttpAuth, self.http_auth.into_value_with(opts));
+        map.insert_unchecked(
+            Property::HttpHeaders,
+            self.http_headers.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+impl AlertWebhookProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Url));
+        }
+        let value = &self.signature_key;
+        value.validate(errors);
+        if let Some(value) = &self.title {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Title));
+            }
+            if value.len() > 200 {
+                errors.push(ValidationError::max_length(Property::Title, 200));
+            }
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4000 {
+            errors.push(ValidationError::max_length(Property::Message, 4000));
+        }
+        let value = &self.http_auth;
+        value.validate(errors);
+        let value = &self.http_headers;
+        for value in value.values() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::HttpHeaders));
+            }
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.signature_key.external_source() {
+            errors.push(ValidationError::invalid(Property::SignatureKey, source));
+        }
+        self.http_auth.validate_inline_secrets(errors);
+    }
+}
+impl IntoValue for AlertTelegramProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::GatewayId, self.gateway_id.into_value_with(opts));
+        map.insert_unchecked(Property::ChatIds, self.chat_ids.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertTelegramProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.gateway_id;
+        if !value.is_valid() {
+            errors.push(ValidationError::required(Property::GatewayId));
+        }
+        let value = &self.chat_ids;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::ChatIds));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::ChatIds, 1));
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::ChatIds, 20));
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4096 {
+            errors.push(ValidationError::max_length(Property::Message, 4096));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(
+            ObjectType::MessagingGateway,
+            self.gateway_id.into(),
+            Some(MessagingGatewayType::Telegram.to_id()),
+        );
+    }
+}
+impl IntoValue for AlertSmsProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::GatewayId, self.gateway_id.into_value_with(opts));
+        map.insert_unchecked(Property::To, self.to.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertSmsProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.gateway_id;
+        if !value.is_valid() {
+            errors.push(ValidationError::required(Property::GatewayId));
+        }
+        let value = &self.to;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::To));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::To, 1));
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::To, 20));
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 480 {
+            errors.push(ValidationError::max_length(Property::Message, 480));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(ObjectType::MessagingGateway, self.gateway_id.into(), None);
+    }
+}
+impl IntoValue for AlertSlackProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::GatewayId, self.gateway_id.into_value_with(opts));
+        map.insert_unchecked(Property::ChannelIds, self.channel_ids.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertSlackProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.gateway_id;
+        if !value.is_valid() {
+            errors.push(ValidationError::required(Property::GatewayId));
+        }
+        let value = &self.channel_ids;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::ChannelIds));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::ChannelIds, 1));
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::ChannelIds, 20));
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4000 {
+            errors.push(ValidationError::max_length(Property::Message, 4000));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(
+            ObjectType::MessagingGateway,
+            self.gateway_id.into(),
+            Some(MessagingGatewayType::Slack.to_id()),
+        );
+    }
+}
+impl IntoValue for AlertPagerDutyProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(6);
+        map.insert_unchecked(Property::RoutingKey, self.routing_key.into_value_with(opts));
+        map.insert_unchecked(Property::Region, self.region.into_value_with(opts));
+        map.insert_unchecked(Property::Severity, self.severity.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl Pickle for AlertPagerDutyProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 4, 0, 0);
+        self.routing_key.pickle(out);
+        self.region.pickle(out);
+        self.severity.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: SecretKey = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: PagerDutyRegion = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            PagerDutyRegion::Us
+        };
+        let field2: AlertSeverity = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            AlertSeverity::Warning
+        };
+        let field3: String = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            routing_key: field0,
+            region: field1,
+            severity: field2,
+            message: field3,
+        })
+    }
+}
+impl AlertPagerDutyProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.routing_key;
+        value.validate(errors);
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 1024 {
+            errors.push(ValidationError::max_length(Property::Message, 1024));
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.routing_key.external_source() {
+            errors.push(ValidationError::invalid(Property::RoutingKey, source));
+        }
+    }
+}
+impl IntoValue for AlertNtfyProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(11);
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::Topic, self.topic.into_value_with(opts));
+        map.insert_unchecked(Property::Severity, self.severity.into_value_with(opts));
+        map.insert_unchecked(Property::Title, self.title.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        map.insert_unchecked(Property::Timeout, self.timeout.into_value_with(opts));
+        map.insert_unchecked(
+            Property::AllowInvalidCerts,
+            self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::HttpAuth, self.http_auth.into_value_with(opts));
+        map.insert_unchecked(
+            Property::HttpHeaders,
+            self.http_headers.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+impl AlertNtfyProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Url));
+        }
+        let value = &self.topic;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Topic));
+        }
+        if value.len() > 64 {
+            errors.push(ValidationError::max_length(Property::Topic, 64));
+        }
+        if let Some(value) = &self.title {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Title));
+            }
+            if value.len() > 200 {
+                errors.push(ValidationError::max_length(Property::Title, 200));
+            }
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4096 {
+            errors.push(ValidationError::max_length(Property::Message, 4096));
+        }
+        let value = &self.http_auth;
+        value.validate(errors);
+        let value = &self.http_headers;
+        for value in value.values() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::HttpHeaders));
+            }
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        self.http_auth.validate_inline_secrets(errors);
+    }
+}
+impl IntoValue for AlertMatrixProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::GatewayId, self.gateway_id.into_value_with(opts));
+        map.insert_unchecked(Property::RoomIds, self.room_ids.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertMatrixProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.gateway_id;
+        if !value.is_valid() {
+            errors.push(ValidationError::required(Property::GatewayId));
+        }
+        let value = &self.room_ids;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::RoomIds));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::RoomIds, 1));
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::RoomIds, 20));
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4000 {
+            errors.push(ValidationError::max_length(Property::Message, 4000));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(
+            ObjectType::MessagingGateway,
+            self.gateway_id.into(),
+            Some(MessagingGatewayType::Matrix.to_id()),
+        );
+    }
+}
+impl IntoValue for AlertGotifyProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(11);
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::AppToken, self.app_token.into_value_with(opts));
+        map.insert_unchecked(Property::Severity, self.severity.into_value_with(opts));
+        map.insert_unchecked(Property::Title, self.title.into_value_with(opts));
+        map.insert_unchecked(Property::Message, self.message.into_value_with(opts));
+        map.insert_unchecked(Property::Timeout, self.timeout.into_value_with(opts));
+        map.insert_unchecked(
+            Property::AllowInvalidCerts,
+            self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::HttpAuth, self.http_auth.into_value_with(opts));
+        map.insert_unchecked(
+            Property::HttpHeaders,
+            self.http_headers.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+impl AlertGotifyProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Url));
+        }
+        let value = &self.app_token;
+        value.validate(errors);
+        if let Some(value) = &self.title {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Title));
+            }
+            if value.len() > 200 {
+                errors.push(ValidationError::max_length(Property::Title, 200));
+            }
+        }
+        let value = &self.message;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Message));
+        }
+        if value.len() > 4096 {
+            errors.push(ValidationError::max_length(Property::Message, 4096));
+        }
+        let value = &self.http_auth;
+        value.validate(errors);
+        let value = &self.http_headers;
+        for value in value.values() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::HttpHeaders));
+            }
+        }
+        errors.len() == neb
+    }
+
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.app_token.external_source() {
+            errors.push(ValidationError::invalid(Property::AppToken, source));
+        }
+        self.http_auth.validate_inline_secrets(errors);
+    }
+}
+impl IntoValue for AlertEventProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(3);
+        map.insert_unchecked(
+            Property::EventMessage,
+            self.event_message.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+impl AlertEventProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.event_message {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::EventMessage));
+            }
+        }
+        errors.len() == neb
+    }
+}
+impl AlertEvent {
+    pub fn object_type(&self) -> AlertEventType {
+        match self {
+            AlertEvent::Disabled => AlertEventType::Disabled,
+            AlertEvent::Enabled(_) => AlertEventType::Enabled,
+        }
+    }
+}
+impl RegistryJsonPatch for AlertEvent {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                AlertEventType::Disabled => *self = AlertEvent::Disabled,
+                AlertEventType::Enabled => *self = AlertEvent::Enabled(Default::default()),
+            }
+        }
+        match self {
+            AlertEvent::Disabled => pointer.assert_eof(),
+            AlertEvent::Enabled(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+impl IntoValue for AlertEvent {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            AlertEvent::Disabled => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Disabled".into()));
+                JmapValue::Object(obj)
+            }
+            AlertEvent::Enabled(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Enabled".into()));
+                obj
+            }
+        }
+    }
+}
+impl Default for AlertEvent {
+    fn default() -> Self {
+        AlertEvent::Disabled
+    }
+}
+impl AlertEvent {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            AlertEvent::Disabled => true,
+            AlertEvent::Enabled(inner) => inner.validate(errors),
+        }
+    }
+}
+impl IntoValue for AlertEmailProperties {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(Property::Body, self.body.into_value_with(opts));
+        map.insert_unchecked(
+            Property::FromAddress,
+            self.from_address.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::FromName, self.from_name.into_value_with(opts));
+        map.insert_unchecked(Property::Subject, self.subject.into_value_with(opts));
+        map.insert_unchecked(Property::To, self.to.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl AlertEmailProperties {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.body;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Body));
+        }
+        let value = &self.from_address;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::FromAddress));
+        }
+        if let Some(value) = &self.from_name {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::FromName));
+            }
+        }
+        let value = &self.subject;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Subject));
+        }
+        let value = &self.to;
+        for value in value.iter() {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::To));
+            }
+        }
+        if value.len() < 1 {
+            errors.push(ValidationError::min_items(Property::To, 1));
+        }
+        errors.len() == neb
+    }
+}
+impl AlertChannel {
+    pub fn object_type(&self) -> AlertChannelType {
+        match self {
+            AlertChannel::Disabled => AlertChannelType::Disabled,
+            AlertChannel::Email(_) => AlertChannelType::Email,
+            AlertChannel::Sms(_) => AlertChannelType::Sms,
+            AlertChannel::Telegram(_) => AlertChannelType::Telegram,
+            AlertChannel::Matrix(_) => AlertChannelType::Matrix,
+            AlertChannel::Webhook(_) => AlertChannelType::Webhook,
+            AlertChannel::Ntfy(_) => AlertChannelType::Ntfy,
+            AlertChannel::Gotify(_) => AlertChannelType::Gotify,
+            AlertChannel::PagerDuty(_) => AlertChannelType::PagerDuty,
+            AlertChannel::WhatsApp(_) => AlertChannelType::WhatsApp,
+            AlertChannel::Slack(_) => AlertChannelType::Slack,
+        }
+    }
+}
+impl RegistryJsonPatch for AlertChannel {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                AlertChannelType::Disabled => *self = AlertChannel::Disabled,
+                AlertChannelType::Email => *self = AlertChannel::Email(Default::default()),
+                AlertChannelType::Sms => *self = AlertChannel::Sms(Default::default()),
+                AlertChannelType::Telegram => *self = AlertChannel::Telegram(Default::default()),
+                AlertChannelType::Matrix => *self = AlertChannel::Matrix(Default::default()),
+                AlertChannelType::Webhook => *self = AlertChannel::Webhook(Default::default()),
+                AlertChannelType::Ntfy => *self = AlertChannel::Ntfy(Default::default()),
+                AlertChannelType::Gotify => *self = AlertChannel::Gotify(Default::default()),
+                AlertChannelType::PagerDuty => *self = AlertChannel::PagerDuty(Default::default()),
+                AlertChannelType::WhatsApp => *self = AlertChannel::WhatsApp(Default::default()),
+                AlertChannelType::Slack => *self = AlertChannel::Slack(Default::default()),
+            }
+        }
+        match self {
+            AlertChannel::Disabled => pointer.assert_eof(),
+            AlertChannel::Email(inner) => inner.patch(pointer, value),
+            AlertChannel::Sms(inner) => inner.patch(pointer, value),
+            AlertChannel::Telegram(inner) => inner.patch(pointer, value),
+            AlertChannel::Matrix(inner) => inner.patch(pointer, value),
+            AlertChannel::Webhook(inner) => inner.patch(pointer, value),
+            AlertChannel::Ntfy(inner) => inner.patch(pointer, value),
+            AlertChannel::Gotify(inner) => inner.patch(pointer, value),
+            AlertChannel::PagerDuty(inner) => inner.patch(pointer, value),
+            AlertChannel::WhatsApp(inner) => inner.patch(pointer, value),
+            AlertChannel::Slack(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+impl IntoValue for AlertChannel {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            AlertChannel::Disabled => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Disabled".into()));
+                JmapValue::Object(obj)
+            }
+            AlertChannel::Email(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Email".into()));
+                obj
+            }
+            AlertChannel::Sms(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Sms".into()));
+                obj
+            }
+            AlertChannel::Telegram(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Telegram".into()));
+                obj
+            }
+            AlertChannel::Matrix(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Matrix".into()));
+                obj
+            }
+            AlertChannel::Webhook(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Webhook".into()));
+                obj
+            }
+            AlertChannel::Ntfy(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Ntfy".into()));
+                obj
+            }
+            AlertChannel::Gotify(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Gotify".into()));
+                obj
+            }
+            AlertChannel::PagerDuty(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("PagerDuty".into()));
+                obj
+            }
+            AlertChannel::WhatsApp(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("WhatsApp".into()));
+                obj
+            }
+            AlertChannel::Slack(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Slack".into()));
+                obj
+            }
+        }
+    }
+}
+impl Default for AlertChannel {
+    fn default() -> Self {
+        AlertChannel::Disabled
+    }
+}
+impl AlertChannel {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            AlertChannel::Disabled => true,
+            AlertChannel::Email(inner) => inner.validate(errors),
+            AlertChannel::Sms(inner) => inner.validate(errors),
+            AlertChannel::Telegram(inner) => inner.validate(errors),
+            AlertChannel::Matrix(inner) => inner.validate(errors),
+            AlertChannel::Webhook(inner) => inner.validate(errors),
+            AlertChannel::Ntfy(inner) => inner.validate(errors),
+            AlertChannel::Gotify(inner) => inner.validate(errors),
+            AlertChannel::PagerDuty(inner) => inner.validate(errors),
+            AlertChannel::WhatsApp(inner) => inner.validate(errors),
+            AlertChannel::Slack(inner) => inner.validate(errors),
+        }
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        match self {
+            AlertChannel::Disabled => {}
+            AlertChannel::Email(_) => {}
+            AlertChannel::Sms(object) => {
+                object.index(i);
+            }
+            AlertChannel::Telegram(object) => {
+                object.index(i);
+            }
+            AlertChannel::Matrix(object) => {
+                object.index(i);
+            }
+            AlertChannel::Webhook(_) => {}
+            AlertChannel::Ntfy(_) => {}
+            AlertChannel::Gotify(_) => {}
+            AlertChannel::PagerDuty(_) => {}
+            AlertChannel::WhatsApp(object) => {
+                object.index(i);
+            }
+            AlertChannel::Slack(object) => {
+                object.index(i);
+            }
+        }
+    }
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        match self {
+            AlertChannel::Webhook(inner) => inner.validate_inline_secrets(errors),
+            AlertChannel::Ntfy(inner) => inner.validate_inline_secrets(errors),
+            AlertChannel::Gotify(inner) => inner.validate_inline_secrets(errors),
+            AlertChannel::PagerDuty(inner) => inner.validate_inline_secrets(errors),
+            _ => {}
+        }
+    }
+}
+impl IntoValue for Alert {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(6);
+        map.insert_unchecked(Property::Condition, self.condition.into_value_with(opts));
+        map.insert_unchecked(Property::Channel, self.channel.into_value_with(opts));
+        map.insert_unchecked(Property::EventAlert, self.event_alert.into_value_with(opts));
+        map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+impl ObjectImpl for Alert {
+    const FLAGS: u64 = 0;
+    const VERSION: u8 = 0;
+    const OBJECT: ObjectType = ObjectType::Alert;
+
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.condition;
+        value.validate(errors);
+        let value = &self.channel;
+        value.validate(errors);
+        let value = &self.event_alert;
+        value.validate(errors);
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        self.channel.index(i);
+    }
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        self.channel.validate_inline_secrets(errors);
+    }
+}
 
 impl Default for Account {
     fn default() -> Self {
@@ -203,6 +1946,473 @@ impl IntoValue for AccountPassword {
         }
         map.insert_unchecked(Property::OtpAuth, self.otp_auth.into_value_with(opts));
         JmapValue::Object(map)
+    }
+}
+impl RegistryJsonPropertyPatch for TwilioWhatsAppProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Sender) => self.sender.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::ContentSid) => self.content_sid.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewayWhatsApp {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::PhoneNumberId) => self.phone_number_id.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::AccessToken) => self.access_token.patch(pointer, value),
+            Some(Property::TemplateName) => self.template_name.patch(
+                pointer.with_validators(&[
+                    StringValidator::Trim,
+                    StringValidator::RemoveSpaces,
+                    StringValidator::Lowercase,
+                ]),
+                value,
+            ),
+            Some(Property::TemplateLanguage) => self.template_language.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::ApiUrl) => self
+                .api_url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewayTwilio {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::AccountSid) => self
+                .account_sid
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::AuthToken) => self.auth_token.patch(pointer, value),
+            Some(Property::Sender) => self
+                .sender
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::WhatsApp) => self.whats_app.patch(pointer, value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewayTelegram {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::BotToken) => self.bot_token.patch(pointer, value),
+            Some(Property::ApiUrl) => self
+                .api_url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewaySlack {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::BotToken) => self.bot_token.patch(pointer, value),
+            Some(Property::ApiUrl) => self
+                .api_url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewayMatrix {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::HomeserverUrl) => self
+                .homeserver_url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::AccessToken) => self.access_token.patch(pointer, value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for MessagingGatewayHttp {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Url) => self
+                .url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Encoding) => self.encoding.patch(pointer, value),
+            Some(Property::BodyTemplate) => self.body_template.patch(pointer, value),
+            Some(Property::Sender) => self
+                .sender
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Timeout) => self.timeout.patch(pointer, value),
+            Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::HttpAuth) => self.http_auth.patch(pointer, value),
+            Some(Property::HttpHeaders) => self
+                .http_headers
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Description) => self
+                .description
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::RateLimit) => self.rate_limit.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertWhatsAppProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::GatewayId) => self.gateway_id.patch(pointer, value),
+            Some(Property::To) => self.to.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertWebhookProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Url) => self
+                .url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Format) => self.format.patch(pointer, value),
+            Some(Property::SignatureKey) => self.signature_key.patch(pointer, value),
+            Some(Property::Title) => self.title.patch(pointer, value),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Timeout) => self.timeout.patch(pointer, value),
+            Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::HttpAuth) => self.http_auth.patch(pointer, value),
+            Some(Property::HttpHeaders) => self
+                .http_headers
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertTelegramProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::GatewayId) => self.gateway_id.patch(pointer, value),
+            Some(Property::ChatIds) => self.chat_ids.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertSmsProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::GatewayId) => self.gateway_id.patch(pointer, value),
+            Some(Property::To) => self.to.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertSlackProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::GatewayId) => self.gateway_id.patch(pointer, value),
+            Some(Property::ChannelIds) => self.channel_ids.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertPagerDutyProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::RoutingKey) => self.routing_key.patch(pointer, value),
+            Some(Property::Region) => self.region.patch(pointer, value),
+            Some(Property::Severity) => self.severity.patch(pointer, value),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertNtfyProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Url) => self
+                .url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Topic) => self.topic.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Severity) => self.severity.patch(pointer, value),
+            Some(Property::Title) => self.title.patch(pointer, value),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Timeout) => self.timeout.patch(pointer, value),
+            Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::HttpAuth) => self.http_auth.patch(pointer, value),
+            Some(Property::HttpHeaders) => self
+                .http_headers
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertMatrixProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::GatewayId) => self.gateway_id.patch(pointer, value),
+            Some(Property::RoomIds) => self.room_ids.patch(
+                pointer.with_validators(&[StringValidator::Trim, StringValidator::RemoveSpaces]),
+                value,
+            ),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertGotifyProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Url) => self
+                .url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::AppToken) => self.app_token.patch(pointer, value),
+            Some(Property::Severity) => self.severity.patch(pointer, value),
+            Some(Property::Title) => self.title.patch(pointer, value),
+            Some(Property::Message) => self.message.patch(pointer, value),
+            Some(Property::Timeout) => self.timeout.patch(pointer, value),
+            Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::HttpAuth) => self.http_auth.patch(pointer, value),
+            Some(Property::HttpHeaders) => self
+                .http_headers
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertEventProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::EventMessage) => self.event_message.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for AlertEmailProperties {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Body) => self.body.patch(pointer, value),
+            Some(Property::FromAddress) => self
+                .from_address
+                .patch(pointer.with_validators(&[StringValidator::Email]), value),
+            Some(Property::FromName) => self.from_name.patch(pointer, value),
+            Some(Property::Subject) => self.subject.patch(pointer, value),
+            Some(Property::To) => self
+                .to
+                .patch(pointer.with_validators(&[StringValidator::Email]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+impl RegistryJsonPropertyPatch for Alert {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Condition) => self.condition.patch(pointer, value),
+            Some(Property::Channel) => self.channel.patch(pointer, value),
+            Some(Property::EventAlert) => self.event_alert.patch(pointer, value),
+            Some(Property::Enable) => self.enable.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
     }
 }
 
@@ -483,6 +2693,219 @@ impl Pickle for AcmeProvider {
             reuse_key: field11,
             description: field12,
         })
+    }
+}
+impl Default for TwilioWhatsAppProperties {
+    fn default() -> Self {
+        Self {
+            sender: Default::default(),
+            content_sid: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewayWhatsApp {
+    fn default() -> Self {
+        Self {
+            phone_number_id: Default::default(),
+            access_token: Default::default(),
+            template_name: Default::default(),
+            template_language: "en_US".to_string(),
+            api_url: "https://graph.facebook.com".to_string(),
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewayTwilio {
+    fn default() -> Self {
+        Self {
+            account_sid: Default::default(),
+            auth_token: Default::default(),
+            sender: Default::default(),
+            whats_app: TwilioWhatsApp::Disabled,
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewayTelegram {
+    fn default() -> Self {
+        Self {
+            bot_token: Default::default(),
+            api_url: "https://api.telegram.org".to_string(),
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewaySlack {
+    fn default() -> Self {
+        Self {
+            bot_token: Default::default(),
+            api_url: "https://slack.com/api".to_string(),
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewayMatrix {
+    fn default() -> Self {
+        Self {
+            homeserver_url: Default::default(),
+            access_token: Default::default(),
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for MessagingGatewayHttp {
+    fn default() -> Self {
+        Self {
+            url: Default::default(),
+            encoding: HttpSmsEncoding::Form,
+            body_template: "to={to}&from={sender}&text={message}".to_string(),
+            sender: Default::default(),
+            timeout: Duration::from_millis(30000),
+            allow_invalid_certs: false,
+            http_auth: Default::default(),
+            http_headers: Default::default(),
+            description: Default::default(),
+            enable: true,
+            rate_limit: Default::default(),
+        }
+    }
+}
+impl Default for AlertWhatsAppProperties {
+    fn default() -> Self {
+        Self {
+            gateway_id: Default::default(),
+            to: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertWebhookProperties {
+    fn default() -> Self {
+        Self {
+            url: Default::default(),
+            format: AlertWebhookFormat::Slack,
+            signature_key: Default::default(),
+            title: Default::default(),
+            message: Default::default(),
+            timeout: Duration::from_millis(30000),
+            allow_invalid_certs: false,
+            http_auth: Default::default(),
+            http_headers: Default::default(),
+        }
+    }
+}
+impl Default for AlertTelegramProperties {
+    fn default() -> Self {
+        Self {
+            gateway_id: Default::default(),
+            chat_ids: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertSmsProperties {
+    fn default() -> Self {
+        Self {
+            gateway_id: Default::default(),
+            to: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertSlackProperties {
+    fn default() -> Self {
+        Self {
+            gateway_id: Default::default(),
+            channel_ids: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertPagerDutyProperties {
+    fn default() -> Self {
+        Self {
+            routing_key: Default::default(),
+            region: PagerDutyRegion::Us,
+            severity: AlertSeverity::Warning,
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertNtfyProperties {
+    fn default() -> Self {
+        Self {
+            url: "https://ntfy.sh".to_string(),
+            topic: Default::default(),
+            severity: AlertSeverity::Warning,
+            title: Default::default(),
+            message: Default::default(),
+            timeout: Duration::from_millis(30000),
+            allow_invalid_certs: false,
+            http_auth: Default::default(),
+            http_headers: Default::default(),
+        }
+    }
+}
+impl Default for AlertMatrixProperties {
+    fn default() -> Self {
+        Self {
+            gateway_id: Default::default(),
+            room_ids: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+impl Default for AlertGotifyProperties {
+    fn default() -> Self {
+        Self {
+            url: Default::default(),
+            app_token: Default::default(),
+            severity: AlertSeverity::Warning,
+            title: Default::default(),
+            message: Default::default(),
+            timeout: Duration::from_millis(30000),
+            allow_invalid_certs: false,
+            http_auth: Default::default(),
+            http_headers: Default::default(),
+        }
+    }
+}
+impl Default for AlertEventProperties {
+    fn default() -> Self {
+        Self {
+            event_message: Default::default(),
+        }
+    }
+}
+impl Default for AlertEmailProperties {
+    fn default() -> Self {
+        Self {
+            body: Default::default(),
+            from_address: Default::default(),
+            from_name: Default::default(),
+            subject: Default::default(),
+            to: Default::default(),
+        }
+    }
+}
+impl Default for Alert {
+    fn default() -> Self {
+        Self {
+            condition: Default::default(),
+            channel: AlertChannel::Disabled,
+            event_alert: Default::default(),
+            enable: true,
+        }
     }
 }
 
@@ -1862,6 +4285,121 @@ impl ArfFeedbackReport {
             }
         }
         errors.len() == neb
+    }
+}
+impl Pickle for TwilioWhatsAppProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 2, 0, 0);
+        self.sender.pickle(out);
+        self.content_sid.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            sender: field0,
+            content_sid: field1,
+        })
+    }
+}
+impl Pickle for AlertEventProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.event_message.is_some() {
+            bitmap |= 1 << 0;
+        }
+        let block = crate::pickle::begin_block(out, 1, 1, bitmap);
+        if let Some(value) = &self.event_message {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Option<String> = if block.has(0) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            event_message: field0,
+        })
+    }
+}
+impl Pickle for AlertEmailProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.from_name.is_some() {
+            bitmap |= 1 << 0;
+        }
+        let block = crate::pickle::begin_block(out, 5, 1, bitmap);
+        self.body.pickle(out);
+        self.from_address.pickle(out);
+        if let Some(value) = &self.from_name {
+            value.pickle(out);
+        }
+        self.subject.pickle(out);
+        self.to.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: Option<String> = if block.has(2) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field3: String = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field4: Map<String> = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            body: field0,
+            from_address: field1,
+            from_name: field2,
+            subject: field3,
+            to: field4,
+        })
     }
 }
 
@@ -52713,6 +55251,18 @@ impl SecretKey {
             SecretKey::File(_) => SecretKeyType::File,
         }
     }
+
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    pub fn external_source(&self) -> Option<&'static str> {
+        match self {
+            SecretKey::Value(_) => None,
+            SecretKey::EnvironmentVariable(_) => Some("EnvironmentVariable"),
+            SecretKey::File(_) => Some("File"),
+        }
+    }
+    // SPDX-SnippetEnd
 }
 
 impl SecretKeyEnvironmentVariable {
@@ -58357,6 +60907,49 @@ impl SpamRuleAny {
 
     pub fn expression_ctxs(&self) -> Vec<ExpressionContext<'_>> {
         vec![self.ctx_condition()]
+    }
+}
+impl Pickle for Alert {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.enable {
+            bitmap |= 1 << 0;
+        }
+        let block = crate::pickle::begin_block(out, 4, 1, bitmap);
+        self.condition.pickle(out);
+        self.channel.pickle(out);
+        self.event_alert.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        if stream.version() > Self::VERSION {
+            return None;
+        }
+        let block = stream.open_block()?;
+        let field0: Expression = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: AlertChannel = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            AlertChannel::Disabled
+        };
+        let field2: AlertEvent = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: bool = if block.has(3) { block.flag(0) } else { true };
+        stream.close_block(block);
+        Some(Self {
+            condition: field0,
+            channel: field1,
+            event_alert: field2,
+            enable: field3,
+        })
     }
 }
 
@@ -68844,3 +71437,804 @@ impl RegistryJsonPropertyPatch for ZenohCoordinator {
         }
     }
 }
+
+impl Alert {
+    pub fn ctx_condition(&self) -> ExpressionContext<'_> {
+        ExpressionContext {
+            expr: &self.condition,
+            default: None,
+            property: Property::Condition,
+            allowed_variables: &[],
+            allowed_constants: &[],
+        }
+    }
+
+    pub fn expression_ctxs(&self) -> Vec<ExpressionContext<'_>> {
+        vec![self.ctx_condition()]
+    }
+}
+
+impl Pickle for AlertChannel {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            AlertChannel::Disabled => {
+                0u16.pickle(out);
+            }
+            AlertChannel::Email(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Sms(inner) => {
+                2u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Telegram(inner) => {
+                3u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Matrix(inner) => {
+                4u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Webhook(inner) => {
+                5u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Ntfy(inner) => {
+                6u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Gotify(inner) => {
+                7u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::PagerDuty(inner) => {
+                8u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::WhatsApp(inner) => {
+                9u16.pickle(out);
+                inner.pickle(out);
+            }
+            AlertChannel::Slack(inner) => {
+                10u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(AlertChannel::Disabled),
+            1 => Pickle::unpickle(stream).map(AlertChannel::Email),
+            2 => Pickle::unpickle(stream).map(AlertChannel::Sms),
+            3 => Pickle::unpickle(stream).map(AlertChannel::Telegram),
+            4 => Pickle::unpickle(stream).map(AlertChannel::Matrix),
+            5 => Pickle::unpickle(stream).map(AlertChannel::Webhook),
+            6 => Pickle::unpickle(stream).map(AlertChannel::Ntfy),
+            7 => Pickle::unpickle(stream).map(AlertChannel::Gotify),
+            8 => Pickle::unpickle(stream).map(AlertChannel::PagerDuty),
+            9 => Pickle::unpickle(stream).map(AlertChannel::WhatsApp),
+            10 => Pickle::unpickle(stream).map(AlertChannel::Slack),
+            _ => None,
+        }
+    }
+}
+
+impl Pickle for AlertEvent {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            AlertEvent::Disabled => {
+                0u16.pickle(out);
+            }
+            AlertEvent::Enabled(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(AlertEvent::Disabled),
+            1 => Pickle::unpickle(stream).map(AlertEvent::Enabled),
+            _ => None,
+        }
+    }
+}
+
+impl Pickle for AlertGotifyProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.title.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.allow_invalid_certs {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 9, 2, bitmap);
+        self.url.pickle(out);
+        self.app_token.pickle(out);
+        self.severity.pickle(out);
+        if let Some(value) = &self.title {
+            value.pickle(out);
+        }
+        self.message.pickle(out);
+        self.timeout.pickle(out);
+        self.http_auth.pickle(out);
+        self.http_headers.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: AlertSeverity = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            AlertSeverity::Warning
+        };
+        let field3: Option<String> = if block.has(3) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field4: String = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field5: Duration = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            Duration::from_millis(30000)
+        };
+        let field6: bool = if block.has(6) { block.flag(1) } else { false };
+        let field7: HttpAuth = if block.has(7) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field8: VecMap<String, String> = if block.has(8) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            url: field0,
+            app_token: field1,
+            severity: field2,
+            title: field3,
+            message: field4,
+            timeout: field5,
+            allow_invalid_certs: field6,
+            http_auth: field7,
+            http_headers: field8,
+        })
+    }
+}
+
+impl Pickle for AlertMatrixProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 3, 0, 0);
+        self.gateway_id.pickle(out);
+        self.room_ids.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Id = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: Map<String> = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            gateway_id: field0,
+            room_ids: field1,
+            message: field2,
+        })
+    }
+}
+
+impl Pickle for AlertNtfyProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.title.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.allow_invalid_certs {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 9, 2, bitmap);
+        self.url.pickle(out);
+        self.topic.pickle(out);
+        self.severity.pickle(out);
+        if let Some(value) = &self.title {
+            value.pickle(out);
+        }
+        self.message.pickle(out);
+        self.timeout.pickle(out);
+        self.http_auth.pickle(out);
+        self.http_headers.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            "https://ntfy.sh".to_string()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: AlertSeverity = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            AlertSeverity::Warning
+        };
+        let field3: Option<String> = if block.has(3) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field4: String = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field5: Duration = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            Duration::from_millis(30000)
+        };
+        let field6: bool = if block.has(6) { block.flag(1) } else { false };
+        let field7: HttpAuth = if block.has(7) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field8: VecMap<String, String> = if block.has(8) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            url: field0,
+            topic: field1,
+            severity: field2,
+            title: field3,
+            message: field4,
+            timeout: field5,
+            allow_invalid_certs: field6,
+            http_auth: field7,
+            http_headers: field8,
+        })
+    }
+}
+
+impl Pickle for AlertSlackProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 3, 0, 0);
+        self.gateway_id.pickle(out);
+        self.channel_ids.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Id = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: Map<String> = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            gateway_id: field0,
+            channel_ids: field1,
+            message: field2,
+        })
+    }
+}
+
+impl Pickle for AlertSmsProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 3, 0, 0);
+        self.gateway_id.pickle(out);
+        self.to.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Id = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: Map<String> = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            gateway_id: field0,
+            to: field1,
+            message: field2,
+        })
+    }
+}
+
+impl Pickle for AlertTelegramProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 3, 0, 0);
+        self.gateway_id.pickle(out);
+        self.chat_ids.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Id = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: Map<String> = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            gateway_id: field0,
+            chat_ids: field1,
+            message: field2,
+        })
+    }
+}
+
+impl Pickle for AlertWebhookProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.title.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.allow_invalid_certs {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 9, 2, bitmap);
+        self.url.pickle(out);
+        self.format.pickle(out);
+        self.signature_key.pickle(out);
+        if let Some(value) = &self.title {
+            value.pickle(out);
+        }
+        self.message.pickle(out);
+        self.timeout.pickle(out);
+        self.http_auth.pickle(out);
+        self.http_headers.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: AlertWebhookFormat = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            AlertWebhookFormat::Slack
+        };
+        let field2: SecretKeyOptional = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: Option<String> = if block.has(3) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field4: String = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field5: Duration = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            Duration::from_millis(30000)
+        };
+        let field6: bool = if block.has(6) { block.flag(1) } else { false };
+        let field7: HttpAuth = if block.has(7) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field8: VecMap<String, String> = if block.has(8) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            url: field0,
+            format: field1,
+            signature_key: field2,
+            title: field3,
+            message: field4,
+            timeout: field5,
+            allow_invalid_certs: field6,
+            http_auth: field7,
+            http_headers: field8,
+        })
+    }
+}
+
+impl Pickle for AlertWhatsAppProperties {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 3, 0, 0);
+        self.gateway_id.pickle(out);
+        self.to.pickle(out);
+        self.message.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Id = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: Map<String> = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            gateway_id: field0,
+            to: field1,
+            message: field2,
+        })
+    }
+}
+
+impl ObjectImpl for MessagingGateway {
+    const FLAGS: u64 = 0;
+    const VERSION: u8 = 0;
+    const OBJECT: ObjectType = ObjectType::MessagingGateway;
+
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            MessagingGateway::Twilio(inner) => inner.validate(errors),
+            MessagingGateway::Http(inner) => inner.validate(errors),
+            MessagingGateway::Telegram(inner) => inner.validate(errors),
+            MessagingGateway::Matrix(inner) => inner.validate(errors),
+            MessagingGateway::WhatsApp(inner) => inner.validate(errors),
+            MessagingGateway::Slack(inner) => inner.validate(errors),
+        }
+    }
+
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        match self {
+            MessagingGateway::Twilio(_) => {
+                i.typ(0);
+            }
+            MessagingGateway::Http(_) => {
+                i.typ(1);
+            }
+            MessagingGateway::Telegram(_) => {
+                i.typ(2);
+            }
+            MessagingGateway::Matrix(_) => {
+                i.typ(3);
+            }
+            MessagingGateway::WhatsApp(_) => {
+                i.typ(4);
+            }
+            MessagingGateway::Slack(_) => {
+                i.typ(5);
+            }
+        }
+    }
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        match self {
+            MessagingGateway::Twilio(inner) => inner.validate_inline_secrets(errors),
+            MessagingGateway::Http(inner) => inner.validate_inline_secrets(errors),
+            MessagingGateway::Telegram(inner) => inner.validate_inline_secrets(errors),
+            MessagingGateway::Matrix(inner) => inner.validate_inline_secrets(errors),
+            MessagingGateway::WhatsApp(inner) => inner.validate_inline_secrets(errors),
+            MessagingGateway::Slack(inner) => inner.validate_inline_secrets(errors),
+        }
+    }
+}
+
+impl Pickle for MessagingGateway {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            MessagingGateway::Twilio(inner) => {
+                0u16.pickle(out);
+                inner.pickle(out);
+            }
+            MessagingGateway::Http(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+            MessagingGateway::Telegram(inner) => {
+                2u16.pickle(out);
+                inner.pickle(out);
+            }
+            MessagingGateway::Matrix(inner) => {
+                3u16.pickle(out);
+                inner.pickle(out);
+            }
+            MessagingGateway::WhatsApp(inner) => {
+                4u16.pickle(out);
+                inner.pickle(out);
+            }
+            MessagingGateway::Slack(inner) => {
+                5u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        if stream.version() > Self::VERSION {
+            return None;
+        }
+        match u16::unpickle(stream)? {
+            0 => Pickle::unpickle(stream).map(MessagingGateway::Twilio),
+            1 => Pickle::unpickle(stream).map(MessagingGateway::Http),
+            2 => Pickle::unpickle(stream).map(MessagingGateway::Telegram),
+            3 => Pickle::unpickle(stream).map(MessagingGateway::Matrix),
+            4 => Pickle::unpickle(stream).map(MessagingGateway::WhatsApp),
+            5 => Pickle::unpickle(stream).map(MessagingGateway::Slack),
+            _ => None,
+        }
+    }
+}
+
+impl Pickle for MessagingGatewayHttp {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.sender.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.allow_invalid_certs {
+            bitmap |= 1 << 1;
+        }
+        if self.enable {
+            bitmap |= 1 << 2;
+        }
+        if self.rate_limit.is_some() {
+            bitmap |= 1 << 3;
+        }
+        let block = crate::pickle::begin_block(out, 11, 4, bitmap);
+        self.url.pickle(out);
+        self.encoding.pickle(out);
+        self.body_template.pickle(out);
+        if let Some(value) = &self.sender {
+            value.pickle(out);
+        }
+        self.timeout.pickle(out);
+        self.http_auth.pickle(out);
+        self.http_headers.pickle(out);
+        self.description.pickle(out);
+        if let Some(value) = &self.rate_limit {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: HttpSmsEncoding = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            HttpSmsEncoding::Form
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            "to={to}&from={sender}&text={message}".to_string()
+        };
+        let field3: Option<String> = if block.has(3) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field4: Duration = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Duration::from_millis(30000)
+        };
+        let field5: bool = if block.has(5) { block.flag(1) } else { false };
+        let field6: HttpAuth = if block.has(6) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field7: VecMap<String, String> = if block.has(7) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field8: String = if block.has(8) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field9: bool = if block.has(9) { block.flag(2) } else { true };
+        let field10: Option<Rate> = if block.has(10) {
+            if block.flag(3) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            url: field0,
+            encoding: field1,
+            body_template: field2,
+            sender: field3,
+            timeout: field4,
+            allow_invalid_certs: field5,
+            http_auth: field6,
+            http_headers: field7,
+            description: field8,
+            enable: field9,
+            rate_limit: field10,
+        })
+    }
+}
+
+impl Pickle for TwilioWhatsApp {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            TwilioWhatsApp::Disabled => {
+                0u16.pickle(out);
+            }
+            TwilioWhatsApp::Enabled(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(TwilioWhatsApp::Disabled),
+            1 => Pickle::unpickle(stream).map(TwilioWhatsApp::Enabled),
+            _ => None,
+        }
+    }
+}
+
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+impl HttpAuth {
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        match self {
+            HttpAuth::Basic(inner) => inner.validate_inline_secrets(errors),
+            HttpAuth::Bearer(inner) => inner.validate_inline_secrets(errors),
+            _ => {}
+        }
+    }
+}
+
+impl HttpAuthBasic {
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.secret.external_source() {
+            errors.push(ValidationError::invalid(Property::Secret, source));
+        }
+    }
+}
+
+impl HttpAuthBearer {
+    fn validate_inline_secrets(&self, errors: &mut Vec<ValidationError>) {
+        if let Some(source) = self.bearer_token.external_source() {
+            errors.push(ValidationError::invalid(Property::BearerToken, source));
+        }
+    }
+}
+
+impl SecretKeyOptional {
+    pub fn external_source(&self) -> Option<&'static str> {
+        match self {
+            SecretKeyOptional::None => None,
+            SecretKeyOptional::Value(_) => None,
+            SecretKeyOptional::EnvironmentVariable(_) => Some("EnvironmentVariable"),
+            SecretKeyOptional::File(_) => Some("File"),
+        }
+    }
+}
+// SPDX-SnippetEnd
+

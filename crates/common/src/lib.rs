@@ -76,6 +76,7 @@ use utils::{
     snowflake::SnowflakeIdGenerator,
 };
 
+pub mod alerts;
 pub mod auth;
 pub mod brand;
 pub mod cache;
@@ -620,6 +621,7 @@ pub struct Core {
     pub exchange: ExchangeConfig,
     pub metadata: MetadataConfig,
     pub metrics: Metrics,
+    pub metrics_alerts: Vec<alerts::MetricAlert>,
     pub blob: BlobConfig,
 
 }
