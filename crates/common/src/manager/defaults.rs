@@ -542,6 +542,19 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
 
 const V1_0_0_LAST_PERMISSION: Permission = Permission::SysWebHookQuery;
 
+// Fork-only: the OSS build ports in features whose permissions upstream inserted
+// at ids below the 1.0.0 baseline (upstream gates them as enterprise). The
+// baseline filter in update_role_permissions would never grant them to default
+// roles, so they are listed explicitly here. Keep in sync with the Permission
+// enum and with resources/schema/schema_oss.json.gz.
+const FORK_PORTED_LOW_ID_PERMISSIONS: &[Permission] = &[
+    Permission::SysAlertGet,
+    Permission::SysAlertCreate,
+    Permission::SysAlertUpdate,
+    Permission::SysAlertDestroy,
+    Permission::SysAlertQuery,
+];
+
 async fn update_role_permissions(bp: &mut Bootstrap) -> trc::Result<()> {
     let authentication = bp.setting::<Authentication>().await?;
     let permissions = DefaultPermissions::default();
@@ -577,7 +590,8 @@ async fn update_role_permissions(bp: &mut Bootstrap) -> trc::Result<()> {
         let mut role = Role::from(old_object.clone());
         let mut added = Vec::new();
         for permission in defaults {
-            if permission.to_id() > baseline
+            if (permission.to_id() > baseline
+                || FORK_PORTED_LOW_ID_PERMISSIONS.contains(permission))
                 && !role.enabled_permissions.contains(permission)
                 && !role.disabled_permissions.contains(permission)
             {
