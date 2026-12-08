@@ -911,6 +911,16 @@ impl ParseHttp for Server {
                     } else if let Some(url) = &self.core.network.http.redirect_root {
                         return Ok(HttpResponse::redirect(url.clone()));
                     }
+                } else if req.uri().path().get(external.len() + 2..) == Some("version.json")
+                    && self.inner.data.applications.has_prefix(external)
+                {
+                    return Ok(Resource::new(
+                        "application/json",
+                        format!("{{\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION")),
+                    )
+                    .into_http_response()
+                    .with_no_cache()
+                    .with_cors_unrestricted());
                 } else if req.uri().path().get(external.len() + 2..) == Some(APP_CLIENT_DOCUMENT)
                     && let Some(response) = match self
                         .application_client_document(external, request_origin(&req, &session))
