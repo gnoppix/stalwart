@@ -849,7 +849,12 @@ impl ParseHttp for Server {
             }
             external => {
                 #[cfg(feature = "exchange")]
-                if let Some(endpoint) = self.core.exchange.endpoint(external) {
+                if let Some(endpoint) = self.core.exchange.endpoint(external)
+                    && self
+                        .core
+                        .exchange
+                        .network_allowed(&session.remote_ip)
+                {
                     let HttpAuthenticated {
                         in_flight: _in_flight,
                         access_token,
